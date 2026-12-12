@@ -190,7 +190,8 @@ class Retriever:
         mode = mode if mode in ("hybrid", "vector", "bm25") else "hybrid"
         degraded = None
         if mode != "bm25" and (query_vector is None or self.vector_index.size == 0):
-            degraded = "soru vektörü yok" if query_vector is None else "vektör indeksi boş"
+            # Önce indeksin boş olup olmadığına bak: boşsa soru vektörü zaten bilerek hesaplanmamıştır
+            degraded = "vektör indeksi boş" if self.vector_index.size == 0 else "soru vektörü yok"
             mode = "bm25"
 
         pool = max(top_k * 4, MIN_CANDIDATES)

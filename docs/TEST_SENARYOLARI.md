@@ -19,7 +19,7 @@ Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2
 |---|---|---|
 | YZ servisi — Adım 1 (önbellek) | Liste sonradan çıkarıldı (bkz. aşağı) | ✅ 11 test (yöntem belirlenmeden yazıldı) |
 | YZ servisi — Adım 2 (embedding) | ✅ onaylandı (12.12.2026) | ✅ 27 test |
-| YZ servisi — Adım 3 (arama) | ⏳ onay bekliyor | — |
+| YZ servisi — Adım 3 (arama) | ✅ onaylandı (12.12.2026) | ✅ 31 test |
 
 ---
 
@@ -91,7 +91,14 @@ Test dosyaları: `tests/test_ollama_client.py` (O), `tests/test_cache_embeddings
 
 ---
 
-## YZ servisi — Adım 3: arama (onay bekliyor)
+## YZ servisi — Adım 3: arama (onaylandı, testler yazıldı)
+
+Kararlar ve bulgular:
+- Benzerlik eşiğinin varsayılanı **0 (kapalı)**; "bilgi yok" ayrımı prompta bırakıldı. Değerlendirmede 0 / 0,50 / 0,55 parametre deneyi yapılacak.
+- D-2 testi gerçek bir kusur yakaladı: embedding hiç yokken BM25'e düşme sebebi yanlış yazılıyordu ("soru vektörü yok" yerine "vektör indeksi boş"). Düzeltildi.
+- Ara mutation kontrolü: RRF'de toplama yerine max ve eşikte `<` yerine `<=` bozmaları yakalandı; **IDF'nin kaldırılması ilk hâliyle yakalanmadı** (B-1'in test verisi IDF farkını ölçmüyordu). B-1 yeniden kuruldu, artık yakalıyor.
+
+Test dosyası: `tests/test_retrieval.py`
 
 Unit testlerde gerçek embedding yerine elle seçilmiş küçük vektörler kullanılır; gerçek modelle ölçüm `scripts/compare_retrieval.py` ile yapılır (aşağıda).
 

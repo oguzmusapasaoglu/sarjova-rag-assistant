@@ -39,7 +39,7 @@
 - [x] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`) — onaylandı
 - [x] **Adım 1:** API'den veri çekme + bellek içi önbellek (yenile çağrısı + dakikalık sürüm kontrolü), `/health`, birim testleri
 - [x] **Adım 2:** Embedding (Ollama bge-m3), eksik vektörleri tamamlayıp API'ye geri yazma + 27 unit test
-- [x] **Adım 3:** Hibrit arama (vektör + BM25, RRF), benzerlik eşiği, `/search` + backoffice Arama testi ekranı, `scripts/compare_retrieval.py` (unit testler senaryo onayı bekliyor)
+- [x] **Adım 3:** Hibrit arama (vektör + BM25, RRF), benzerlik eşiği, `/search` + backoffice Arama testi ekranı, `scripts/compare_retrieval.py` + 31 unit test
 - [ ] Güvenlik filtreleri: normalleştirme, injection kalıpları (TR/EN/DE), dil filtresi (sadece Türkçe), yasaklı kelime, kanarya; şüpheli sinyallerin API'ye bildirilmesi
 - [ ] v3 router (niyet sınıflandırma + soruyu bağımsızlaştırma)
 - [ ] Cevap üretimi, kaynak etiketlerini ayrıştırma
