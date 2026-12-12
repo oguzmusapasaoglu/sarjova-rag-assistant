@@ -4,7 +4,7 @@ Birlikte adım adım yazılıyor:
   ✅ Adım 1: ayarlar, API istemcisi, önbellek (yükleme, yenileme, sürüm kontrolü), /health
   ✅ Adım 2: Ollama istemcisi ve embedding (/ingest, /embed, eksik embedding tamamlama)
   ✅ Adım 3: arama (vektör, BM25, hibrit/RRF, eşik), /search
-  ⏳ Adım 4: güvenlik filtreleri (normalleştirme, injection kalıpları, dil, yasaklı kelime, kanarya)
+  ✅ Adım 4: güvenlik filtreleri (normalleştirme, injection kalıpları, dil, yasaklı kelime, kanarya)
   ⏳ Adım 5: prompt kurma (v1/v2/v3, few-shot, router), cevap üretimi, atıf numaralandırma
   ⏳ Adım 6: /chat'te hepsini birleştirme
 
@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from .api_client import ApiClient
 from .cache import CacheManager
 from .config import REFUSAL_NO_INFO, TEST_DATA_NOTICE, settings
+from .guardrails import check_input
 from .ingest import chunk_pdf
 from .ollama_client import OllamaClient, OllamaError
 from .retrieval import SearchResult
@@ -230,14 +231,32 @@ async def chat(req: ChatRequest):
 
     started = time.perf_counter()
     snap = cache.current.snapshot
-    result = await run_search(req.message)
+
+    # 1) Güvenlik filtreleri: engellenirse arama ve model hiç çalışmaz
+    guard = check_input(req.message, snap.banned_words, snap.settings.banned_word_action)
+    if guard.blocked:
+        return {
+            "answer": guard.answer,
+            "answer_type": guard.answer_type,
+            "intent": None,
+            "prompt_version": snap.settings.active_prompt_version,
+            "model": None,
+            "filter_reason": guard.filter_reason,
+            "sources": [],
+            "retrieved": [],
+            "latency_ms": int((time.perf_counter() - started) * 1000),
+            "security": guard.security(),
+        }
+
+    # 2) Arama: temizlenmiş (maskeleme modunda maskelenmiş) mesajla
+    result = await run_search(guard.text)
     retrieved = [{"chunk_id": h.item.key, "score": round(h.score, 6)} for h in result.hits]
 
     if not result.hits:
         answer, answer_type = REFUSAL_NO_INFO, "no_info"
     else:
         lines = [f"{i}. {h.item.doc_title} — {h.item.section}" for i, h in enumerate(result.hits, start=1)]
-        answer = ("[Geliştirme aşaması — Adım 3] Cevap üretimi Adım 5'te eklenecek. "
+        answer = ("[Geliştirme aşaması — Adım 4] Cevap üretimi Adım 5'te eklenecek. "
                   f"Sorunuz için bulunan bilgiler ({result.mode} arama):\n" + "\n".join(lines))
         answer_type = "answered"
 
@@ -247,9 +266,9 @@ async def chat(req: ChatRequest):
         "intent": None,
         "prompt_version": snap.settings.active_prompt_version,
         "model": None,
-        "filter_reason": None,
+        "filter_reason": guard.filter_reason,      # maskeleme modunda yasaklı kelime bilgisi
         "sources": [],
         "retrieved": retrieved,
         "latency_ms": int((time.perf_counter() - started) * 1000),
-        "security": {"suspicious": False, "risk": None, "signals": []},
+        "security": guard.security(),              # engellenmese bile şüpheli sinyaller (ör. homoglyph)
     }

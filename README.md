@@ -17,7 +17,7 @@ Kullanıcı sohbet ekranından soru sorar; sistem kurgusal şirketin PDF doküma
 | .NET 10 API + MongoDB | ✅ |
 | Sohbet arayüzü ve backoffice | ✅ |
 | Docker Compose | ✅ |
-| YZ servisi (embedding, hibrit arama, cevap üretimi) | 🔨 birlikte yazılıyor — Adım 1 (önbellek), Adım 2 (embedding) ve Adım 3 (arama) tamam |
+| YZ servisi (embedding, hibrit arama, cevap üretimi) | 🔨 birlikte yazılıyor — Adım 1 (önbellek), Adım 2 (embedding) , Adım 3 (arama) ve Adım 4 (güvenlik) tamam |
 | Test seti ve değerlendirme | ⏳ |
 
 Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · Sözleşme: [docs/API_SOZLESMESI.md](docs/API_SOZLESMESI.md) · Testler: [docs/TEST_SENARYOLARI.md](docs/TEST_SENARYOLARI.md)
