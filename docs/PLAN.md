@@ -36,11 +36,11 @@
 ### Faz 3 – YZ servisi (Python)
 - [x] Prompt taslakları (v1, v2, v3, router, judge)
 - [x] PDF ingest + chunk'lama
-- [x] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`) — taslak, onay bekliyor
-- [ ] API'den veri çekme + bellek içi önbellek (yenile çağrısı + dakikalık sürüm kontrolü)
+- [x] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`) — onaylandı
+- [x] **Adım 1:** API'den veri çekme + bellek içi önbellek (yenile çağrısı + dakikalık sürüm kontrolü), `/health`, birim testleri
 - [ ] Embedding (Ollama bge-m3), vektörlerin Mongo'da saklanması
 - [ ] Hibrit arama (vektör + BM25, RRF), benzerlik eşiği
-- [ ] Yasaklı kelime ve prompt injection filtresi
+- [ ] Güvenlik filtreleri: normalleştirme, injection kalıpları (TR/EN/DE), dil filtresi (sadece Türkçe), yasaklı kelime, kanarya; şüpheli sinyallerin API'ye bildirilmesi
 - [ ] v3 router (niyet sınıflandırma + soruyu bağımsızlaştırma)
 - [ ] Cevap üretimi, kaynak etiketlerini ayrıştırma
 - [ ] Konuşma/cevaplanamayan/filtre loglarını API'ye gönderme

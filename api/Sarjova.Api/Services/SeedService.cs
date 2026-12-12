@@ -94,19 +94,31 @@ public sealed class SeedService(
 
     private async Task SeedDocumentsAsync(IServiceProvider sp, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(_opt.KnowledgeBaseDir) || !Directory.Exists(_opt.KnowledgeBaseDir)) return;
-
         var db = sp.GetRequiredService<MongoContext>();
-        var existing = (await db.Documents.Find(FilterDefinition<KbDocument>.Empty)
-            .Project(x => x.FileName).ToListAsync(ct)).ToHashSet();
-        var pending = Directory.EnumerateFiles(_opt.KnowledgeBaseDir, "*.pdf")
-            .Where(f => !existing.Contains(Path.GetFileName(f)))
-            .OrderBy(f => f)
-            .ToList();
-        if (pending.Count == 0) return;
+
+        // 1) Klasörde olup henüz yüklenmemiş PDF'ler
+        var pending = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_opt.KnowledgeBaseDir) && Directory.Exists(_opt.KnowledgeBaseDir))
+        {
+            var existing = (await db.Documents.Find(FilterDefinition<KbDocument>.Empty)
+                .Project(x => x.FileName).ToListAsync(ct)).ToHashSet();
+            pending = Directory.EnumerateFiles(_opt.KnowledgeBaseDir, "*.pdf")
+                .Where(f => !existing.Contains(Path.GetFileName(f)))
+                .OrderBy(f => f)
+                .ToList();
+        }
+
+        // 2) Daha önce yüklenmiş ama işlenememiş (Failed) ya da işlenirken yarıda kalmış (Processing) dokümanlar.
+        //    Örn. YZ servisi o sırada kapalıydı veya yeniden başladı. Dosya GridFS'te olduğu için yeniden işlenebilir.
+        var unfinished = await db.Documents
+            .Find(x => x.Status == DocumentStatus.Failed || x.Status == DocumentStatus.Processing)
+            .Project(x => x.Id).ToListAsync(ct);
+
+        if (pending.Count == 0 && unfinished.Count == 0) return;
 
         var ai = sp.GetRequiredService<AiServiceClient>();
-        logger.LogInformation("{Count} doküman yüklenecek; YZ servisi bekleniyor…", pending.Count);
+        logger.LogInformation("{New} yeni, {Retry} yarım kalmış doküman işlenecek; YZ servisi bekleniyor…",
+            pending.Count, unfinished.Count);
         var deadline = DateTime.UtcNow.AddSeconds(_opt.AiWaitSeconds);
         while (!await ai.IsHealthyAsync(ct))
         {
@@ -128,6 +140,13 @@ public sealed class SeedService(
                 logger.LogInformation("Seed: {File} → {Status}", doc.FileName, doc.Status);
             }
             catch (DuplicateDocumentException) { }
+        }
+
+        foreach (var id in unfinished)
+        {
+            var doc = await documents.ReprocessAsync(id, ct);
+            if (doc is not null)
+                logger.LogInformation("Yeniden işlendi: {File} → {Status}", doc.FileName, doc.Status);
         }
     }
 

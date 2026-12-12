@@ -1,28 +1,51 @@
-"""YZ servisi — GEÇİCİ İSKELET.
+"""Şarjova YZ servisi — FastAPI uygulaması.
 
-Bu dosya, .NET API ve arayüzler YZ servisi yazılmadan da uçtan uca çalışabilsin diye vardır.
-Asıl YZ servisi (embedding, hibrit arama, prompt sürümleri, filtreler) birlikte, adım adım yazılacak
-ve bu dosyanın yerini alacak.
+Birlikte adım adım yazılıyor:
+  ✅ Adım 1: ayarlar, API istemcisi, önbellek (yükleme, yenileme, sürüm kontrolü), /health
+  ⏳ Adım 2: Ollama istemcisi ve embedding (/ingest, /embed, eksik embedding tamamlama)
+  ⏳ Adım 3: arama (vektör, BM25, hibrit/RRF, eşik)
+  ⏳ Adım 4: güvenlik filtreleri (normalleştirme, injection kalıpları, dil, yasaklı kelime, kanarya)
+  ⏳ Adım 5: prompt kurma (v1/v2/v3, few-shot, router), cevap üretimi, atıf numaralandırma
+  ⏳ Adım 6: /chat'te hepsini birleştirme
 
-Şu an:
-  - /ingest   GERÇEK: PDF'i app/ingest.py ile chunk'lara ayırır (embedding henüz yok → null)
-  - /embed    yer tutucu: null döner
-  - /chat     yer tutucu: sabit bir cevap döner
-  - /cache/reload, /health
+Sözleşme: docs/API_SOZLESMESI.md
 """
+import logging
 import tempfile
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from .config import TEST_DATA_NOTICE
+from .api_client import ApiClient
+from .cache import CacheManager
+from .config import TEST_DATA_NOTICE, settings
 from .ingest import chunk_pdf
 
-app = FastAPI(title="Şarjova YZ Servisi (geçici iskelet)", description=TEST_DATA_NOTICE)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
+
+api_client = ApiClient()
+cache = CacheManager(api_client)
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Uygulama açılırken: önbelleği arka planda yüklemeye başla (API hazır değilse kendisi tekrar dener)
+    await cache.start()
+    yield
+    # Uygulama kapanırken: arka plan görevlerini durdur, HTTP bağlantılarını kapat
+    await cache.stop()
+    await api_client.close()
+
+
+app = FastAPI(title="Şarjova YZ Servisi", description=TEST_DATA_NOTICE, lifespan=lifespan)
+
+
+# ---------------------------------------------------------------------------
+# İstek modelleri (sözleşme bölüm 2)
+# ---------------------------------------------------------------------------
 class EmbedRequest(BaseModel):
     texts: list[str]
 
@@ -38,22 +61,55 @@ class ChatRequest(BaseModel):
     history: list[HistoryItem] = []
 
 
+class ReloadRequest(BaseModel):
+    config_version: int | None = None
+
+
+# ---------------------------------------------------------------------------
+# Uç noktalar
+# ---------------------------------------------------------------------------
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": "skeleton"}
+    """Servis ayakta mı ve önbellek yüklendi mi? (sözleşme 2.1)"""
+    s = cache.state
+    snapshot = cache.current.snapshot if cache.is_loaded else None
+    return {
+        "status": "ok",
+        "cache_loaded": s.loaded,
+        "config_version": s.config_version,
+        "chunks": len(snapshot.chunks) if snapshot else 0,
+        "faqs": len(snapshot.faqs) if snapshot else 0,
+        "active_prompt_version": snapshot.settings.active_prompt_version if snapshot else None,
+        "load_count": s.load_count,
+        "last_load_ms": s.last_duration_ms,
+        "last_error": s.last_error,
+    }
+
+
+@app.post("/cache/reload", status_code=202)
+async def cache_reload(req: ReloadRequest | None = None):
+    """API, backoffice'te bir değişiklik olduğunda çağırır. Yenileme arka planda yapılır (sözleşme 2.5).
+
+    DİKKAT: Bu fonksiyon `async def` olmak ZORUNDA. FastAPI düz `def` fonksiyonları ayrı bir thread'de
+    çalıştırır; orada asyncio olay döngüsü olmadığı için arka plan görevi (create_task) başlatılamaz.
+    """
+    version = req.config_version if req else None
+    cache.schedule_reload(f"notify:{version}")
+    return {"status": "accepted", "config_version": version}
 
 
 @app.post("/ingest")
 async def ingest(file: UploadFile = File(...), document_id: str = Form(...)):
+    """PDF'i chunk'lara ayırır (sözleşme 2.2). Embedding Adım 2'de eklenecek; şimdilik null."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / Path(file.filename or "document.pdf").name
         path.write_bytes(await file.read())
-        chunks = chunk_pdf(path)
+        chunks = chunk_pdf(path, settings.chunk_max_chars)
 
     items = []
     for c in chunks:
         d = c.to_dict()
-        d["embedding"] = None  # embedding adımı YZ servisinde birlikte yazılacak
+        d["embedding"] = None  # Adım 2
         items.append(d)
     return {
         "doc_id": chunks[0].doc_id if chunks else None,
@@ -64,29 +120,33 @@ async def ingest(file: UploadFile = File(...), document_id: str = Form(...)):
 
 @app.post("/embed")
 def embed(req: EmbedRequest):
+    """Metinlerin embedding'i (sözleşme 2.3). Adım 2'de gerçek hesaplama eklenecek."""
     return {"embeddings": [None for _ in req.texts]}
 
 
 @app.post("/chat")
 def chat(req: ChatRequest):
+    """Soru cevaplama (sözleşme 2.4). Şimdilik önbelleğin çalıştığını gösteren yer tutucu cevap döner."""
+    if not cache.is_loaded:
+        raise HTTPException(status_code=503, detail="YZ servisi henüz hazır değil (önbellek yükleniyor).")
+
     started = time.perf_counter()
+    snap = cache.current.snapshot
     answer = (
-        "[Geçici iskelet] YZ servisi henüz yazılmadı; bu yanıt sabit bir yer tutucudur. "
-        f"Sorunuz alındı: \"{req.message}\""
+        "[Geliştirme aşaması — Adım 1] Önbellek hazır: "
+        f"yapılandırma sürümü {snap.config_version}, {len(snap.chunks)} chunk, {len(snap.faqs)} SSS, "
+        f"aktif prompt {snap.settings.active_prompt_version}, model {snap.settings.chat_model}. "
+        "Arama ve cevap üretimi sonraki adımlarda eklenecek."
     )
     return {
         "answer": answer,
         "answer_type": "answered",
         "intent": None,
-        "prompt_version": None,
+        "prompt_version": snap.settings.active_prompt_version,
         "model": None,
         "filter_reason": None,
         "sources": [],
         "retrieved": [],
         "latency_ms": int((time.perf_counter() - started) * 1000),
+        "security": {"suspicious": False, "risk": None, "signals": []},
     }
-
-
-@app.post("/cache/reload", status_code=202)
-def cache_reload():
-    return {"status": "accepted"}

@@ -17,7 +17,7 @@ Kullanıcı sohbet ekranından soru sorar; sistem kurgusal şirketin PDF doküma
 | .NET 10 API + MongoDB | ✅ |
 | Sohbet arayüzü ve backoffice | ✅ |
 | Docker Compose | ✅ |
-| YZ servisi (embedding, hibrit arama, cevap üretimi) | ⏳ şu an **geçici iskelet** — birlikte yazılacak |
+| YZ servisi (embedding, hibrit arama, cevap üretimi) | 🔨 birlikte yazılıyor — Adım 1 (önbellek) tamam |
 | Test seti ve değerlendirme | ⏳ |
 
 Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR.md)
@@ -107,7 +107,8 @@ Arayüzler herhangi bir statik sunucuyla açılabilir; `/api` isteklerini `http:
 
 ```text
 ai-service/          Python YZ servisi (FastAPI)
-  app/               Kaynak kod (ingest, config, LLM istemcisi; main.py şu an geçici iskelet)
+  app/               Kaynak kod (main, config, api_client, cache, models, ingest)
+  tests/             Birim testleri (python -m pytest -q)
   prompts/           Prompt tasarımları (v1, v2, v3, router, judge) — ilk açılışta Mongo'ya yüklenir
   knowledge_base/    RAG'in kaynağı olan PDF dokümanlar — ilk açılışta Mongo'ya yüklenir
   data/              Üretilen chunk'lar ve önizleme
