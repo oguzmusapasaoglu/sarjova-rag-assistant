@@ -36,7 +36,7 @@
 ### Faz 3 – YZ servisi (Python)
 - [x] Prompt taslakları (v1, v2, v3, router, judge)
 - [x] PDF ingest + chunk'lama
-- [ ] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`)
+- [x] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`) — taslak, onay bekliyor
 - [ ] API'den veri çekme + bellek içi önbellek (yenile çağrısı + dakikalık sürüm kontrolü)
 - [ ] Embedding (Ollama bge-m3), vektörlerin Mongo'da saklanması
 - [ ] Hibrit arama (vektör + BM25, RRF), benzerlik eşiği
