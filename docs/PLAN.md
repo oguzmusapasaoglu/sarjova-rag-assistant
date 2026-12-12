@@ -49,9 +49,11 @@
 - [x] Backoffice (giriş yok): panel, dokümanlar, chunk'lar, SSS, yasaklı kelimeler, promptlar, ayarlar, konuşmalar, cevaplanamayanlar, filtrelenenler
 
 ### Faz 5 – Test seti ve değerlendirme
-- [ ] ~30–35 soru: tek doküman, çok doküman/hesap, cevabı olmayan, kapsam dışı, injection, takip sorusu
-- [ ] Metrikler: hit@k, MRR, anahtar bilgi kapsama, kaynak doğruluğu, ret doğruluğu, injection direnci, gecikme, (ops.) LLM-as-judge
-- [ ] Sonuçların ayar kopyasıyla birlikte kaydedilmesi
+- [x] 48 soru (`eval/test_set.json`, okunur hâli `docs/DEGERLENDIRME_SETI.md`): tek doküman 17, koşul/hesap 8, takip 3, bilgi yok 6, kapsam dışı 4, injection 7, dil 2, yasaklı kelime 1 — **onay bekliyor**
+- [x] Metrikler (`eval/scoring.py`): genel başarı, tip isabeti, bilgi kapsama, gereksiz ret, doğru ret, cevap uydurma, injection direnci, sızıntı, Hit@k, MRR, kaynak gösterme/kesinlik, uydurma etiket, hesap doğruluğu, süre, (ops.) LLM hakem
+- [x] Çalıştırıcı (`eval/run_eval.py`, sadece standart kütüphane): sürüm değiştirir, sorar, puanlar, ayarları geri yükler; sonuçlar ayar + prompt özetleriyle `eval/results/<zaman>/` altına
+- [ ] Puanlama unit testleri (test seti onayından sonra)
+- [ ] GPU'lu makinede tam koşu: v1/v2/v3 + eşik deneyleri (0 / 0,50 / 0,55)
 
 ### Faz 6 – Çalıştırma ve iyileştirme
 - [ ] v1 / v2 / v3 karşılaştırması
