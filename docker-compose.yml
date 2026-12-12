@@ -1,0 +1,103 @@
+# Şarjova RAG Asistanı
+# Bu uygulama test verisi ile çalışmaktadır. Veriler hiçbir kurum veya kuruluşu temsil etmemektedir.
+#
+# Çalıştırma:          docker compose up -d --build
+# NVIDIA GPU ile:      docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#
+# Adresler (varsayılan portlarla):
+#   Sohbet ekranı      http://localhost:8080
+#   Backoffice         http://localhost:8080/admin
+#   API dokümantasyonu http://localhost:5080/docs
+
+name: sarjova
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+
+  # Modelleri ilk açılışta bir kez indirir (sonraki açılışlarda volume'dan gelir).
+  ollama-init:
+    image: curlimages/curl:latest
+    depends_on:
+      - ollama
+    environment:
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:7b}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until curl -sf http://ollama:11434/api/tags > /dev/null; do echo "Ollama bekleniyor..."; sleep 2; done
+        for m in "$$EMBED_MODEL" "$$CHAT_MODEL"; do
+          echo "Model indiriliyor: $$m (ilk seferde birkaç dakika sürebilir)"
+          curl -sf http://ollama:11434/api/pull -d "{\"model\": \"$$m\", \"stream\": false}" || { echo "HATA: $$m indirilemedi"; exit 1; }
+          echo "Hazır: $$m"
+        done
+    restart: "no"
+
+  ai-service:
+    build: ./ai-service
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      API_BASE_URL: http://api:8080
+      OLLAMA_URL: http://ollama:11434
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:7b}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+    ports:
+      - "${AI_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      Mongo__ConnectionString: mongodb://mongo:27017
+      Mongo__Database: sarjova
+      AiService__BaseUrl: http://ai-service:8000
+      Seed__KnowledgeBaseDir: /seed/knowledge_base
+      Seed__PromptsDir: /seed/prompts
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:7b}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+    volumes:
+      - ./ai-service/knowledge_base:/seed/knowledge_base:ro
+      - ./ai-service/prompts:/seed/prompts:ro
+    ports:
+      - "${API_PORT:-5080}:8080"
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  mongo-data:
+  ollama-data:

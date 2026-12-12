@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Şarjova Backoffice</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body>
+  <div class="admin">
+    <aside class="sidebar">
+      <div class="brand">Şarj<span>ova</span> <small>Backoffice</small></div>
+      <nav id="nav">
+        <a href="#panel" data-view="panel">📊 Panel</a>
+        <a href="#documents" data-view="documents">📄 Dokümanlar</a>
+        <a href="#chunks" data-view="chunks">🧩 Chunk'lar</a>
+        <a href="#faqs" data-view="faqs">💬 Manuel SSS</a>
+        <a href="#banned" data-view="banned">🚫 Yasaklı kelimeler</a>
+        <a href="#prompts" data-view="prompts">✍️ Promptlar</a>
+        <a href="#settings" data-view="settings">⚙️ Ayarlar</a>
+        <div class="nav-sep">Kayıtlar</div>
+        <a href="#conversations" data-view="conversations">🗂️ Konuşmalar</a>
+        <a href="#unanswered" data-view="unanswered">❓ Cevaplanamayanlar</a>
+        <a href="#filtered" data-view="filtered">🛡️ Filtrelenenler</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="/" target="_blank">Sohbet ekranını aç ↗</a>
+        <a href="http://localhost:5080/docs" target="_blank">API dokümantasyonu ↗</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <main class="content" id="view"></main>
+      <footer class="notice">Bu uygulama test verisi ile çalışmaktadır. Veriler hiçbir kurum veya kuruluşu temsil etmemektedir.</footer>
+    </div>
+  </div>
+
+  <dialog id="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button class="btn small" id="modalClose" type="button">Kapat</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </dialog>
+
+  <div class="toast-host" id="toasts"></div>
+  <script src="/assets/admin.js"></script>
+</body>
+</html>

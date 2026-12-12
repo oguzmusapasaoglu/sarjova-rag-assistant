@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/api/">
+    <Project Path="api/Sarjova.Api/Sarjova.Api.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,6 @@
+__pycache__/
+.index/
+data/
+knowledge_base/
+eval/
+tests/

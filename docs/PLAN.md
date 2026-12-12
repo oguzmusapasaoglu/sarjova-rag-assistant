@@ -15,25 +15,28 @@
 
 ### Faz 0 – İskelet
 - [x] Repo, README, .gitignore
-- [ ] `docker-compose.yml`: mongo, ollama, ai-service, api
-- [ ] Ollama modellerini (qwen2.5:7b, bge-m3) ilk açılışta indiren init adımı
-- [ ] `.env.example`
+- [x] `docker-compose.yml`: mongo, ollama, ai-service, api, web (+ `docker-compose.gpu.yml`)
+- [x] Ollama modellerini (qwen2.5:7b, bge-m3) ilk açılışta indiren init adımı
+- [x] `.env.example`
+- [ ] Docker imajlarının Oğuz'un makinesinde derlenip doğrulanması
 
 ### Faz 1 – Bilgi tabanı ✅
 - [x] 12 doküman (Markdown kaynak → Word → PDF), "TEST VERİSİ" uyarısı
 - [x] PDF okuma, başlık bazlı chunk'lama, tabloları cümleye çevirme
 - [ ] Karar: "Genel" (giriş) chunk'ları ayrı mı kalacak?
 
-### Faz 2 – .NET API
-- [ ] MongoDB koleksiyonları + GridFS (PDF dosyaları)
-- [ ] Sohbet uç noktası (konuşma geçmişini tutar, son N turu YZ servisine gönderir)
-- [ ] Backoffice uç noktaları: PDF yükleme, chunk listeleme/aktif-pasif, manuel SSS, yasaklı kelimeler, prompt/ayarlar, loglar, cevaplanamayan sorular
-- [ ] YZ servisi için: ayar/veri anlık görüntüsü + sürüm uç noktası, değişiklikte "yenile" çağrısı
-- [ ] Her yanıtta `notice` (test verisi) alanı
+### Faz 2 – .NET API ✅
+- [x] MongoDB koleksiyonları + GridFS (PDF dosyaları)
+- [x] Sohbet uç noktası (konuşma geçmişini tutar, son N turu YZ servisine gönderir) + geri bildirim
+- [x] Backoffice uç noktaları: PDF yükleme, chunk listeleme/aktif-pasif, manuel SSS, yasaklı kelimeler, prompt/ayarlar, loglar, cevaplanamayan sorular, panel istatistikleri
+- [x] YZ servisi için: `/internal/snapshot`, `/internal/version`, `/internal/embeddings`; değişiklikte "yenile" çağrısı
+- [x] İlk açılışta seed (ayarlar, promptlar, yasaklı kelimeler, 12 PDF)
+- [x] Sohbet yanıtında `notice` (test verisi) alanı, `/api/notice`
 
 ### Faz 3 – YZ servisi (Python)
 - [x] Prompt taslakları (v1, v2, v3, router, judge)
 - [x] PDF ingest + chunk'lama
+- [ ] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`)
 - [ ] API'den veri çekme + bellek içi önbellek (yenile çağrısı + dakikalık sürüm kontrolü)
 - [ ] Embedding (Ollama bge-m3), vektörlerin Mongo'da saklanması
 - [ ] Hibrit arama (vektör + BM25, RRF), benzerlik eşiği
@@ -42,9 +45,9 @@
 - [ ] Cevap üretimi, kaynak etiketlerini ayrıştırma
 - [ ] Konuşma/cevaplanamayan/filtre loglarını API'ye gönderme
 
-### Faz 4 – Arayüzler (sade HTML + JS, API içinden servis)
-- [ ] Sohbet ekranı: cevap + kaynaklar, altta küçük test verisi notu
-- [ ] Backoffice (giriş yok): dokümanlar, chunk'lar, SSS, yasaklı kelimeler, prompt/ayarlar, cevaplanamayan sorular
+### Faz 4 – Arayüzler (sade HTML + JS, ayrı nginx container) ✅
+- [x] Sohbet ekranı: cevap + kaynaklar, 👍/👎, altta küçük test verisi notu
+- [x] Backoffice (giriş yok): panel, dokümanlar, chunk'lar, SSS, yasaklı kelimeler, promptlar, ayarlar, konuşmalar, cevaplanamayanlar, filtrelenenler
 
 ### Faz 5 – Test seti ve değerlendirme
 - [ ] ~30–35 soru: tek doküman, çok doküman/hesap, cevabı olmayan, kapsam dışı, injection, takip sorusu

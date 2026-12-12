@@ -1,0 +1,168 @@
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+
+namespace Sarjova.Api.Models;
+
+public abstract class Entity
+{
+    [BsonId]
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string Id { get; set; } = ObjectId.GenerateNewId().ToString();
+}
+
+// ---------------------------------------------------------------------------
+// Bilgi tabanı
+// ---------------------------------------------------------------------------
+public enum DocumentStatus { Processing, Ready, Failed }
+
+/// <summary>Yüklenen PDF dokümanı. Dosyanın kendisi GridFS'te tutulur.</summary>
+public sealed class KbDocument : Entity
+{
+    public string FileName { get; set; } = "";
+    public string? Title { get; set; }
+    public string? DocCode { get; set; }
+    public string GridFsId { get; set; } = "";
+    public long SizeBytes { get; set; }
+    public DocumentStatus Status { get; set; } = DocumentStatus.Processing;
+    public int ChunkCount { get; set; }
+    public string? Error { get; set; }
+    public string Source { get; set; } = "upload"; // upload | seed
+    public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ProcessedAt { get; set; }
+}
+
+public sealed class ChunkMetadata
+{
+    public string? Version { get; set; }
+    public string? EffectiveDate { get; set; }
+    public string? Owner { get; set; }
+    public bool IsTestData { get; set; }
+}
+
+/// <summary>Dokümandan çıkarılan chunk ve embedding vektörü.</summary>
+public sealed class KbChunk : Entity
+{
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string DocumentId { get; set; } = "";
+    public string ChunkKey { get; set; } = "";      // ör. SJV-KB-02#03
+    public int Order { get; set; }
+    public string SourceFile { get; set; } = "";
+    public string DocTitle { get; set; } = "";
+    public string Section { get; set; } = "";
+    public int Page { get; set; }
+    public string Text { get; set; } = "";
+    public string EmbedText { get; set; } = "";
+    public int CharCount { get; set; }
+    public float[]? Embedding { get; set; }
+    public bool Active { get; set; } = true;
+    public ChunkMetadata Metadata { get; set; } = new();
+}
+
+/// <summary>Backoffice'ten elle girilen soru-cevap. Aramaya ayrı bir kaynak olarak girer.</summary>
+public sealed class Faq : Entity
+{
+    public string Question { get; set; } = "";
+    public string Answer { get; set; } = "";
+    public bool Active { get; set; } = true;
+    public float[]? Embedding { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class BannedWord : Entity
+{
+    public string Word { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// ---------------------------------------------------------------------------
+// Prompt ve ayarlar
+// ---------------------------------------------------------------------------
+
+/// <summary>Bir prompt sürümüne (v1/v2/v3) ait şablon. Version "shared" ise tüm sürümler ortak kullanır (ör. judge).</summary>
+public sealed class PromptTemplate : Entity
+{
+    public string Version { get; set; } = "";
+    public string Name { get; set; } = "";       // system | answer | router | fewshot | judge
+    public string Content { get; set; } = "";
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public enum BannedWordAction { Reject, Mask }
+
+public enum RetrievalMode { Hybrid, Vector, Bm25 }
+
+/// <summary>Tek kayıtlık global ayar dokümanı. Her değişiklikte ConfigVersion artar.</summary>
+public sealed class AppSettings
+{
+    public const string GlobalId = "global";
+
+    [BsonId]
+    public string Id { get; set; } = GlobalId;
+    public string ActivePromptVersion { get; set; } = "v3";
+    public string ChatModel { get; set; } = "qwen2.5:7b";
+    public string EmbedModel { get; set; } = "bge-m3";
+    public double Temperature { get; set; } = 0.1;
+    public int TopK { get; set; } = 4;
+    public RetrievalMode RetrievalMode { get; set; } = RetrievalMode.Hybrid;
+    public double SimilarityThreshold { get; set; } = 0.0;
+    public int HistoryTurns { get; set; } = 3;
+    public BannedWordAction BannedWordAction { get; set; } = BannedWordAction.Reject;
+    public long ConfigVersion { get; set; } = 1;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// ---------------------------------------------------------------------------
+// Konuşmalar ve loglar
+// ---------------------------------------------------------------------------
+public sealed class Conversation : Entity
+{
+    public string Title { get; set; } = "";
+    public int MessageCount { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public static class AnswerTypes
+{
+    public const string Answered = "answered";
+    public const string NoInfo = "no_info";
+    public const string OutOfScope = "out_of_scope";
+    public const string Blocked = "blocked";       // yasaklı kelime veya injection
+    public const string Error = "error";
+}
+
+public sealed class SourceRef
+{
+    public string ChunkKey { get; set; } = "";
+    public string DocTitle { get; set; } = "";
+    public string Section { get; set; } = "";
+    public string SourceFile { get; set; } = "";
+}
+
+public sealed class RetrievedRef
+{
+    public string ChunkKey { get; set; } = "";
+    public double Score { get; set; }
+}
+
+public sealed class ChatMessage : Entity
+{
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string ConversationId { get; set; } = "";
+    public string Role { get; set; } = "user";   // user | assistant
+    public string Content { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Yalnızca asistan mesajlarında dolu
+    public string? AnswerType { get; set; }
+    public string? Intent { get; set; }
+    public string? PromptVersion { get; set; }
+    public string? Model { get; set; }
+    public int? LatencyMs { get; set; }
+    public string? FilterReason { get; set; }
+    public List<SourceRef> Sources { get; set; } = [];
+    public List<RetrievedRef> Retrieved { get; set; } = [];
+    public int? Feedback { get; set; }           // 1 = beğendi, -1 = beğenmedi
+    public string? UserQuestion { get; set; }    // raporlama kolaylığı için asistan mesajında soru da tutulur
+}

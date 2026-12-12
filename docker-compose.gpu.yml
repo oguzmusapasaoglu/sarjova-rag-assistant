@@ -1,0 +1,12 @@
+# NVIDIA GPU desteği (isteğe bağlı).
+# Gerekenler: NVIDIA sürücüsü + Docker Desktop (WSL2) veya Linux'ta NVIDIA Container Toolkit.
+# Kullanım: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

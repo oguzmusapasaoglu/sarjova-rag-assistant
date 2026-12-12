@@ -36,7 +36,12 @@ E-posta adresleri `.example` uzantılıdır (RFC 2606 ile dokümantasyon için a
 - **Konuşma geçmişi** .NET API'de tutulur; her sohbet isteğiyle son N tur YZ servisine gönderilir (YZ servisi stateless).
 - **PDF yükleme:** Backoffice → API (GridFS) → YZ servisi chunk'lar ve embedding'i çıkarır → API'ye geri gönderir → Mongo.
 - **Loglar:** Konuşma kayıtları, cevaplanamayan sorular, filtreye takılan mesajlar ve test sonuçları (ayar kopyasıyla) API'ye yazılır.
-- **Arayüz:** Sade HTML + JavaScript, .NET API içinden servis edilir (varsayılan).
+- **Arayüz:** Sade HTML + CSS + JavaScript (framework yok). Sohbet ekranı ve backoffice **ayrı bir web container'ında (nginx)** çalışır; nginx `/api` isteklerini API'ye yönlendirir, `/internal` dışarı açılmaz.
+- **.NET:** .NET 10 LTS, tek proje Minimal API (`api/Sarjova.Api`), MongoDB.Driver 3.x, OpenAPI + Scalar (`/docs`).
+- **Docker:** Her şey Docker Compose içinde, Ollama dahil (hocanın bilgisayarında Ollama kurulu olmayabilir). Modeller ilk açılışta `ollama-init` ile indirilir. NVIDIA GPU desteği isteğe bağlı `docker-compose.gpu.yml` ekiyle.
+- **Seed:** API ilk açılışta indeksleri, varsayılan ayarları, promptları (`ai-service/prompts`), varsayılan yasaklı kelimeleri ve 12 PDF'i (`ai-service/knowledge_base`) kendiliğinden yükler. Hoca için tek komut: `docker compose up -d --build`.
+- **İş bölümü:** YZ servisi (Python) Oğuz ile birlikte adım adım yazılır. .NET API, arayüzler ve Docker Claude'da. Şu an `ai-service/app/main.py` geçici bir iskelet: PDF chunk'lama gerçek, sohbet cevabı yer tutucu.
+- **Çalışma akışı:** Önce Oğuz'un bilgisayarında (`C:\Dev\SarjovaRagAssistantSolutions`) ayağa kaldırılır, sonra GitHub'a push edilir.
 
 ## 5. Backoffice kapsamı
 PDF yükleme, chunk görüntüleme ve aktif/pasif, manuel SSS, yasaklı kelimeler, prompt sürümü ve parametreler, cevaplanamayan sorular listesi. Chunk metnini doğrudan düzenleme yok (kaynakla tutarsızlık yaratır; yerine manuel SSS).
@@ -45,5 +50,5 @@ PDF yükleme, chunk görüntüleme ve aktif/pasif, manuel SSS, yasaklı kelimele
 GitHub: `oguzmusapasaoglu/sarjova-rag-assistant`. Değişiklikler ayrı dallarda yapılır ve pull request ile birleştirilir.
 
 ## 7. Sonraki adımlar (netleştirilecek)
-- Kim neyi yazacak (Claude / Oğuz / Claude Code)
+- API ↔ YZ servisi sözleşmesi (`docs/API_SOZLESMESI.md`) — API ve backoffice bittikten sonra yazılıp onaylanacak
 - Test seti ve metriklerin son hâli

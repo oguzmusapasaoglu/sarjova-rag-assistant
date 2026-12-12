@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Şarjova Asistan</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/chat.css">
+</head>
+<body>
+  <div class="chat-app">
+    <header class="chat-header">
+      <div class="brand">Şarj<span>ova</span> <small>Asistan</small></div>
+      <div class="header-actions">
+        <button class="btn small" id="newChat" title="Yeni konuşma başlat">＋ Yeni konuşma</button>
+      </div>
+    </header>
+
+    <main class="messages" id="messages" aria-live="polite">
+      <section class="empty" id="empty">
+        <div class="empty-icon">⚡</div>
+        <h1>Size nasıl yardımcı olabilirim?</h1>
+        <p>Şarj, tarifeler, ödeme, üyelik, RFID kart, rezervasyon ve hata kodları hakkında sorabilirsiniz.</p>
+        <div class="suggestions" id="suggestions">
+          <button class="chip">DC şarjın kWh fiyatı ne kadar?</button>
+          <button class="chip">Ekranda E03 hatası görüyorum, ne yapmalıyım?</button>
+          <button class="chip">RFID kartımı kaybettim, ne yapmalıyım?</button>
+          <button class="chip">ŞarjovaPlus aboneliği neler sağlıyor?</button>
+        </div>
+      </section>
+    </main>
+
+    <form class="composer" id="composer">
+      <textarea id="input" rows="1" maxlength="1000" placeholder="Sorunuzu yazın… (Enter: gönder, Shift+Enter: yeni satır)" required></textarea>
+      <button class="btn primary" id="send" type="submit">Gönder</button>
+    </form>
+
+    <footer class="notice" id="notice">Bu uygulama test verisi ile çalışmaktadır. Veriler hiçbir kurum veya kuruluşu temsil etmemektedir.</footer>
+  </div>
+
+  <div class="toast-host" id="toasts"></div>
+  <script src="/assets/chat.js"></script>
+</body>
+</html>
