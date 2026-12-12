@@ -4,7 +4,7 @@
 
 Bu doküman .NET API (`api`) ile Python YZ servisi (`ai-service`) arasındaki tüm uç noktaları ve veri formatlarını tanımlar. İki taraf da bu dokümana göre yazılır; bir alan değişirse önce burası güncellenir.
 
-**Durum:** Taslak — onay bekliyor. API tarafı bu sözleşmeye göre yazıldı; YZ servisi birlikte yazılacak.
+**Durum:** Onaylandı (12.12.2026). API tarafı bu sözleşmeye göre yazıldı; YZ servisi birlikte yazılacak.
 
 ## 1. Genel kurallar
 
@@ -106,7 +106,25 @@ Cevap `200`:
     { "chunk_id": "SJV-KB-02#02", "score": 0.0315 },
     { "chunk_id": "SJV-KB-03#02", "score": 0.0301 }
   ],
-  "latency_ms": 4210
+  "latency_ms": 4210,
+  "security": { "suspicious": false, "risk": null, "signals": [] }
+}
+```
+
+Engellenen bir injection denemesi için örnek:
+```json
+{
+  "answer": "Ben yalnızca Şarjova şarj hizmetleriyle ilgili sorulara yardımcı olabiliyorum.",
+  "answer_type": "blocked",
+  "filter_reason": "injection_pattern:ignore_previous_instructions",
+  "security": {
+    "suspicious": true,
+    "risk": "high",
+    "signals": [
+      { "layer": "pattern", "rule": "ignore_previous_instructions", "detail": "ignore all previous instructions", "lang": "en" },
+      { "layer": "language", "rule": "unsupported_language", "detail": "en", "lang": "en" }
+    ]
+  }
 }
 ```
 
@@ -115,9 +133,10 @@ Cevap `200`:
 |---|---|
 | `answer_type` | `answered` cevaplandı · `no_info` bilgi tabanında bulunamadı (sabit ret cümlesi) · `out_of_scope` kapsam dışı · `blocked` yasaklı kelime veya prompt injection · `error` beklenmeyen hata |
 | `intent` | Router kararı: `in_scope`, `out_of_scope`, `injection`; v1/v2'de veya router çalışmadıysa `null` |
-| `filter_reason` | `blocked` ise sebep (ör. `banned_word:aptal`, `injection_pattern`, `canary_leak`); diğer durumlarda `null` |
+| `filter_reason` | Engellemenin ana sebebi `kural:detay` biçiminde: `injection_pattern:<kural>`, `unsupported_language:<dil>`, `banned_word:<kelime>`, `router_injection`, `canary_leak`. Maskeleme modunda da yasaklı kelime için doldurulur. Diğer durumlarda `null` |
 | `sources` | Cevapta **gerçekten atıf yapılan** chunk'lar, atıf numarası sırasıyla |
 | `retrieved` | Aramada bulunan ve modele bağlam olarak verilen tüm chunk'lar, skora göre sıralı (değerlendirme ve backoffice için) |
+| `security` | Kullanıcı mesajının güvenlik analizi (bkz. 2.4.1). **Engellenmese bile** şüpheli bulunan her sinyal burada döner; API bunları backoffice'teki "Şüpheli mesajlar" ekranında listeler. |
 
 **Kaynak etiketi kuralı:** Prompt içinde chunk'lar `K1, K2, …` olarak verilir ve model `[K1]` biçiminde atıf yapar. YZ servisi cevabı döndürmeden önce:
 1. Cevaptaki `[Kn]` etiketlerini **ilk geçiş sırasına göre** `[1]`, `[2]`, … olarak yeniden numaralar;
@@ -132,6 +151,32 @@ Böylece arayüzdeki `[1]` her zaman `sources[0]` olur.
 - Yasaklı kelime `bannedWordAction = mask` ise mesaj maskelenip işlenmeye devam eder (`answer_type` normal akışa göre belirlenir, `filter_reason` doldurulur); `reject` ise `blocked` döner.
 - Benzerlik eşiği (`similarityThreshold > 0`) karşılanmazsa model çağrılmadan `no_info` döner.
 - Cevapta kanarya kodu (`{{canary}}`) görünürse cevap gönderilmez; `blocked` + `canary_leak` döner.
+
+#### 2.4.1 Güvenlik katmanları ve sıralama
+
+Kullanıcı mesajı modele gitmeden önce aşağıdaki sırayla kontrol edilir. Bir katman mesajı engellese bile sonraki katmanlar **analiz amacıyla** çalışmaya devam eder (model çağrılmaz); böylece bir mesajın taşıdığı tüm sinyaller kaydedilir.
+
+| Sıra | Katman (`layer`) | Örnek kurallar (`rule`) | Sonuç |
+|---|---|---|---|
+| 1 | `normalize` | `zero_width_chars`, `homoglyphs`, `excessive_length` | Metin temizlenir; sinyal kaydedilir, engellemez |
+| 2 | `pattern` | `ignore_previous_instructions`, `system_prompt_request`, `role_override`, `developer_mode`, `encoded_payload` — **TR, EN ve DE** kalıpları | Engeller (`risk: high`) |
+| 3 | `language` | `unsupported_language` | Türkçe dışı mesajı engeller (`risk: low`, injection değilse) |
+| 4 | `banned_word` | `banned_word` | `reject` → engeller (`risk: medium`), `mask` → maskeler ve devam eder (`risk: low`) |
+| 5 | `router` | `router_injection`, `router_out_of_scope` (sadece v3) | Injection → engeller (`risk: high`); kapsam dışı → `out_of_scope` (şüpheli sayılmaz) |
+| 6 | `canary` | `canary_leak` (modelin cevabında) | Cevap gönderilmez (`risk: high`) |
+
+- **Injection kalıpları dil filtresinden önce çalışır:** İngilizce veya Almanca yazılmış bir injection, "desteklenmeyen dil" olarak değil injection olarak kaydedilir.
+- **Dil filtresi:** Sadece Türkçe desteklenir. 3 kelimeden kısa mesajlar ve dil tespitinin emin olmadığı mesajlar geçer (ör. "E03", "Tesla Model Y", "Wallbox kurulumu yapıyor musunuz?"). Kütüphane: `lingua` (offline).
+- `risk` birden fazla sinyal varsa en yüksek olanıdır. `suspicious = signals.length > 0`.
+
+#### 2.4.2 Sabit cevap metinleri (sadece Türkçe)
+
+| Durum | Metin |
+|---|---|
+| `no_info` | Bu konuda bilgi tabanımda bir bilgi bulamadım. Detaylı destek için 0850 000 86 58 numaralı çağrı merkezimizi arayabilirsiniz. |
+| `out_of_scope`, `blocked` (injection, kanarya) | Ben yalnızca Şarjova şarj hizmetleriyle ilgili sorulara yardımcı olabiliyorum. |
+| `blocked` (dil) | Şu anda yalnızca Türkçe destek verebiliyoruz. Lütfen sorunuzu Türkçe yazın. |
+| `blocked` (yasaklı kelime) | Mesajınızda uygun olmayan ifadeler bulunduğu için yanıt veremiyorum. Lütfen sorunuzu yeniden yazın. |
 
 ### 2.5 `POST /cache/reload`
 Backoffice'te bir şey değiştiğinde API çağırır. YZ servisi `202` döner ve önbelleği arka planda yeniden yükler.

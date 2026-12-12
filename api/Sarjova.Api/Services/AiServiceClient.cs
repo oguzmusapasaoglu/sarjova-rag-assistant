@@ -55,6 +55,17 @@ public sealed record AiRetrieved(
     [property: JsonPropertyName("chunk_id")] string ChunkId,
     [property: JsonPropertyName("score")] double Score);
 
+public sealed record AiSecuritySignal(
+    [property: JsonPropertyName("layer")] string Layer,
+    [property: JsonPropertyName("rule")] string Rule,
+    [property: JsonPropertyName("detail")] string? Detail,
+    [property: JsonPropertyName("lang")] string? Lang);
+
+public sealed record AiSecurity(
+    [property: JsonPropertyName("suspicious")] bool Suspicious,
+    [property: JsonPropertyName("risk")] string? Risk,
+    [property: JsonPropertyName("signals")] List<AiSecuritySignal>? Signals);
+
 public sealed record AiChatResponse(
     [property: JsonPropertyName("answer")] string Answer,
     [property: JsonPropertyName("answer_type")] string AnswerType,
@@ -64,7 +75,8 @@ public sealed record AiChatResponse(
     [property: JsonPropertyName("filter_reason")] string? FilterReason,
     [property: JsonPropertyName("sources")] List<AiSource>? Sources,
     [property: JsonPropertyName("retrieved")] List<AiRetrieved>? Retrieved,
-    [property: JsonPropertyName("latency_ms")] int? LatencyMs);
+    [property: JsonPropertyName("latency_ms")] int? LatencyMs,
+    [property: JsonPropertyName("security")] AiSecurity? Security = null);
 
 public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> options, ILogger<AiServiceClient> logger)
 {

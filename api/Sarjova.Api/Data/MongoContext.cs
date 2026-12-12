@@ -64,6 +64,7 @@ public sealed class MongoContext
         [
             new CreateIndexModel<ChatMessage>(Builders<ChatMessage>.IndexKeys.Ascending(x => x.ConversationId).Ascending(x => x.CreatedAt)),
             new CreateIndexModel<ChatMessage>(Builders<ChatMessage>.IndexKeys.Ascending(x => x.AnswerType).Descending(x => x.CreatedAt)),
+            new CreateIndexModel<ChatMessage>(Builders<ChatMessage>.IndexKeys.Ascending(x => x.Suspicious).Descending(x => x.CreatedAt)),
         ], ct);
 
         await Conversations.Indexes.CreateOneAsync(

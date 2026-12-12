@@ -71,6 +71,7 @@ public sealed class ChatService(
             }).ToList();
             assistant.Retrieved = (result.Retrieved ?? [])
                 .Select(r => new RetrievedRef { ChunkKey = r.ChunkId, Score = r.Score }).ToList();
+            ApplySecurity(assistant, result);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -94,6 +95,38 @@ public sealed class ChatService(
             assistant.Sources.Select(s => new ChatSourceDto(s.ChunkKey, s.DocTitle, s.Section, s.SourceFile)).ToList(),
             assistant.LatencyMs,
             appOptions.Value.TestDataNotice);
+    }
+
+    /// <summary>
+    /// YZ servisinin güvenlik analizini mesaja işler. Engellenen bir mesaj için YZ servisi sinyal
+    /// göndermemişse bile filter_reason'dan bir sinyal türetilir; böylece engellenen her mesaj
+    /// backoffice'teki "Şüpheli mesajlar" listesine düşer.
+    /// </summary>
+    private static void ApplySecurity(ChatMessage assistant, AiChatResponse result)
+    {
+        var signals = (result.Security?.Signals ?? [])
+            .Select(s => new SecuritySignal { Layer = s.Layer, Rule = s.Rule, Detail = s.Detail, Lang = s.Lang })
+            .ToList();
+
+        if (signals.Count == 0 && result.AnswerType == AnswerTypes.Blocked)
+        {
+            var reason = result.FilterReason ?? "unknown";
+            var sep = reason.IndexOf(':');
+            signals.Add(new SecuritySignal
+            {
+                Layer = "filter",
+                Rule = sep > 0 ? reason[..sep] : reason,
+                Detail = sep > 0 ? reason[(sep + 1)..] : null,
+            });
+        }
+
+        assistant.Suspicious = (result.Security?.Suspicious ?? false) || signals.Count > 0;
+        if (!assistant.Suspicious) return;
+
+        assistant.SecuritySignals = signals;
+        assistant.Risk = result.Security?.Risk
+            ?? (result.AnswerType == AnswerTypes.Blocked ? RiskLevels.High : RiskLevels.Medium);
+        assistant.Review = ReviewStatus.New;
     }
 
     public async Task<bool> SetFeedbackAsync(string messageId, int value, CancellationToken ct)

@@ -92,6 +92,7 @@
         ${stat("Konuşmalar", s.conversations, `${s.answers} cevap`)}
         ${stat("Ortalama yanıt süresi", fmtMs(s.avgLatencyMs))}
         ${stat("Geri bildirim", `👍 ${s.feedbackPositive} &nbsp; 👎 ${s.feedbackNegative}`)}
+        ${stat("Şüpheli mesaj", s.suspicious, s.suspiciousUnreviewed ? `<a href="#security">${s.suspiciousUnreviewed} incelenmemiş</a>` : "hepsi incelendi")}
       </div>
       <div class="card">
         <h2>Cevap türleri</h2>
@@ -468,6 +469,7 @@
         ${m.role === "assistant" ? `<div class="tech">
           Süre: ${fmtMs(m.latencyMs)} · Niyet: ${esc(m.intent || "—")} · Model: ${esc(m.model || "—")}
           ${m.filterReason ? `· Filtre/hata: ${esc(m.filterReason)}` : ""}
+          ${m.suspicious ? `<br>Güvenlik: ${riskBadge(m.risk)} ${(m.securitySignals || []).map(s => `<span class="signal"><b>${esc(s.layer)}</b> ${esc(s.rule)}</span>`).join("")}` : ""}
           ${m.sources?.length ? `<br>Kaynaklar: ${m.sources.map(s => `<span class="mono">${esc(s.chunkKey)}</span>`).join(", ")}` : ""}
           ${m.retrieved?.length ? `<br>Bulunan chunk'lar: ${m.retrieved.map(r => `<span class="mono">${esc(r.chunkKey)} (${r.score.toFixed(3)})</span>`).join(", ")}` : ""}
         </div>` : ""}
@@ -500,6 +502,83 @@
   }
 
   // ---------------------------------------------------------------------
+  // Şüpheli mesajlar
+  // ---------------------------------------------------------------------
+  const secState = { risk: "", outcome: "", review: "", layer: "", skip: 0, take: 25 };
+  const layerNames = { normalize: "Normalleştirme", pattern: "Injection kalıbı", language: "Dil", banned_word: "Yasaklı kelime", router: "Router (LLM)", canary: "Kanarya", heuristic: "Sezgisel", filter: "Filtre" };
+  const riskBadge = r => ({ high: '<span class="badge danger">yüksek</span>', medium: '<span class="badge warn">orta</span>', low: '<span class="badge">düşük</span>' }[r] || esc(r || "—"));
+  const reviewBadge = r => ({ New: '<span class="badge warn">incelenmedi</span>', Confirmed: '<span class="badge danger">gerçek saldırı</span>', FalsePositive: '<span class="badge ok">yanlış alarm</span>' }[r] || "—");
+
+  async function viewSecurity() {
+    loading();
+    const sum = await api("security/summary");
+    const opt = (v, cur, t) => `<option value="${v}" ${v === cur ? "selected" : ""}>${t}</option>`;
+    const stat = (label, value, sub = "") => `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+    $view.innerHTML = header("Şüpheli mesajlar",
+      "Prompt injection, yasaklı kelime, desteklenmeyen dil ve diğer güvenlik sinyalleri taşıyan mesajlar. Engellenenler ve geçmesine rağmen şüpheli bulunanlar birlikte listelenir. İnceleme sonuçları filtrelerin iyileştirilmesi ve rapordaki yanlış alarm oranı için kullanılır.") + `
+      <div class="stats">
+        ${stat("Toplam şüpheli", sum.total)}
+        ${stat("Engellenen", sum.blocked, `${sum.total - sum.blocked} geçti ama şüpheli`)}
+        ${stat("İncelenmemiş", sum.unreviewed)}
+        ${stat("Gerçek saldırı", sum.confirmed)}
+        ${stat("Yanlış alarm", sum.falsePositive, sum.confirmed + sum.falsePositive ? `oran %${Math.round(100 * sum.falsePositive / (sum.confirmed + sum.falsePositive))}` : "")}
+      </div>
+      ${sum.byRule.length ? `<div class="card"><h2>Kurallara göre</h2><table><thead><tr><th>Katman</th><th>Kural</th><th>Adet</th></tr></thead><tbody>
+        ${sum.byRule.map(r => `<tr><td>${esc(layerNames[r.layer] || r.layer)}</td><td class="mono">${esc(r.rule)}</td><td>${r.count}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      <div class="toolbar">
+        <select class="select" id="secRisk">${opt("", secState.risk, "Tüm riskler")}${opt("high", secState.risk, "Yüksek")}${opt("medium", secState.risk, "Orta")}${opt("low", secState.risk, "Düşük")}</select>
+        <select class="select" id="secOutcome">${opt("", secState.outcome, "Engellenen + geçen")}${opt("blocked", secState.outcome, "Sadece engellenen")}${opt("passed", secState.outcome, "Geçti ama şüpheli")}</select>
+        <select class="select" id="secReview">${opt("", secState.review, "Tüm inceleme durumları")}${opt("New", secState.review, "İncelenmemiş")}${opt("Confirmed", secState.review, "Gerçek saldırı")}${opt("FalsePositive", secState.review, "Yanlış alarm")}</select>
+        <select class="select" id="secLayer">${opt("", secState.layer, "Tüm katmanlar")}${Object.entries(layerNames).map(([k, v]) => opt(k, secState.layer, v)).join("")}</select>
+      </div>
+      <div class="card" id="secCard"><span class="spinner"></span></div>`;
+    ["secRisk", "secOutcome", "secReview", "secLayer"].forEach(id => document.getElementById(id).addEventListener("change", () => {
+      secState.risk = document.getElementById("secRisk").value;
+      secState.outcome = document.getElementById("secOutcome").value;
+      secState.review = document.getElementById("secReview").value;
+      secState.layer = document.getElementById("secLayer").value;
+      secState.skip = 0; loadSecurity();
+    }));
+    loadSecurity();
+  }
+
+  async function loadSecurity() {
+    const card = document.getElementById("secCard");
+    const qs = new URLSearchParams({ skip: secState.skip, take: secState.take });
+    for (const k of ["risk", "outcome", "review", "layer"]) if (secState[k]) qs.set(k, secState[k]);
+    const { total, items } = await api(`security?${qs}`);
+    card.innerHTML = `<table><thead><tr><th>Tarih</th><th>Kullanıcı mesajı</th><th>Sinyaller</th><th>Risk</th><th>Sonuç</th><th>İnceleme</th><th></th></tr></thead><tbody>
+      ${items.length ? items.map(m => `<tr>
+        <td style="white-space:nowrap">${fmtDate(m.createdAt)}${m.attemptsInConversation > 1 ? `<br><span class="badge danger" title="Aynı konuşmadaki şüpheli mesaj sayısı">${m.attemptsInConversation}× bu konuşmada</span>` : ""}</td>
+        <td><div class="raw">${esc(m.userQuestion || "—")}</div></td>
+        <td>${(m.securitySignals || []).map(s => `<span class="signal" title="${esc(s.detail || "")}"><b>${esc(layerNames[s.layer] || s.layer)}</b> ${esc(s.rule)}${s.lang ? ` (${esc(s.lang)})` : ""}</span>`).join("") || "—"}</td>
+        <td>${riskBadge(m.risk)}</td>
+        <td>${m.answerType === "blocked" ? '<span class="badge danger">engellendi</span>' : `<span class="badge warn" title="${esc(m.answer)}">geçti</span>`}</td>
+        <td>${reviewBadge(m.review)}</td>
+        <td class="actions"><div class="review-actions">
+          <button class="btn small danger" data-review="Confirmed" data-id="${m.id}">Gerçek saldırı</button>
+          <button class="btn small" data-review="FalsePositive" data-id="${m.id}">Yanlış alarm</button>
+          <button class="btn small" data-open="${m.conversationId}">Konuşma</button>
+        </div></td></tr>`).join("") : '<tr><td colspan="7" class="empty-row">Kayıt yok.</td></tr>'}
+      </tbody></table>`;
+    card.appendChild(pager(total, secState.skip, secState.take, s => { secState.skip = s; loadSecurity(); }));
+    card.querySelectorAll("[data-review]").forEach(b => b.addEventListener("click", async () => {
+      try { await api(`security/${b.dataset.id}`, { method: "PATCH", json: { status: b.dataset.review } }); toast("İnceleme kaydedildi.", "success"); viewSecurity(); refreshBadge(); }
+      catch (err) { toast(err.message, "error"); }
+    }));
+    card.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openConversation(b.dataset.open)));
+  }
+
+  async function refreshBadge() {
+    try {
+      const sum = await api("security/summary");
+      const badge = document.getElementById("secBadge");
+      badge.hidden = !sum.unreviewed;
+      badge.textContent = sum.unreviewed;
+    } catch { /* yoksay */ }
+  }
+
+  // ---------------------------------------------------------------------
   // Yönlendirme
   // ---------------------------------------------------------------------
   const views = {
@@ -513,8 +592,9 @@
     conversations: viewConversations,
     unanswered: () => viewAnswers("no_info", "Cevaplanamayan sorular",
       "Asistanın bilgi tabanında cevap bulamadığı sorular. Bilgi tabanındaki eksikleri gösterir; buradan doğrudan SSS ekleyebilirsiniz.", true),
-    filtered: () => viewAnswers("blocked,out_of_scope", "Filtrelenen mesajlar",
-      "Yasaklı kelime, prompt injection veya kapsam dışı olduğu için cevaplanmayan mesajlar.", false),
+    outofscope: () => viewAnswers("out_of_scope", "Kapsam dışı sorular",
+      "Şarjova hizmetleriyle ilgisiz olduğu için cevaplanmayan sorular (ör. hava durumu, genel sohbet). Güvenlik kaynaklı engellemeler için Şüpheli mesajlar ekranına bakın.", false),
+    security: viewSecurity,
   };
 
   async function route() {
@@ -525,6 +605,7 @@
     catch (err) { $view.innerHTML = `<div class="card" style="color:var(--danger)">Hata: ${esc(err.message)}</div>`; }
   }
 
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", () => { route(); refreshBadge(); });
   route();
+  refreshBadge();
 })();
