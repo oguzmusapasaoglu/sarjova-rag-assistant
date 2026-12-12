@@ -26,10 +26,18 @@ class OllamaError(RuntimeError):
 
 
 class OllamaClient:
-    def __init__(self, base_url: str | None = None, timeout: float | None = None, batch_size: int | None = None):
+    def __init__(
+        self,
+        base_url: str | None = None,
+        timeout: float | None = None,
+        batch_size: int | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ):
+        # transport: testlerde gerçek Ollama yerine sahte HTTP cevapları vermek için (httpx.MockTransport)
         self._http = httpx.AsyncClient(
             base_url=base_url or settings.ollama_url,
             timeout=timeout or settings.request_timeout,
+            transport=transport,
         )
         self._batch_size = batch_size or settings.embed_batch_size
 

@@ -8,7 +8,7 @@ Testler iki ayrı kaynaktan üretilir:
 
 1. **Koddan türetilen unit testler** — her modül için önce numaralı bir **senaryo listesi** çıkarılır (dallar, sınır değerleri, hata durumları, durum geçişleri). Oğuz listeyi onaylar, testler **ondan sonra** yazılır.
    - **Beklenen değerler koddan değil, iş kuralından gelir:** `docs/API_SOZLESMESI.md` ve `docs/KARARLAR.md`. Kod ile kural çelişirse test kırmızı yazılır ve karar Oğuz'a sorulur.
-   - Testlerin gerçekten hata yakaladığı **mutation testing** ile ölçülür: Python için `mutmut`, .NET için `Stryker.NET`.
+   - Testlerin gerçekten hata yakaladığı **mutation testing** ile ölçülür: Python için `mutmut`, .NET için `Stryker.NET` (YZ servisi tamamlanınca hepsine birlikte).
 2. **Son kullanıcı testleri** — kodu görmeden, rol bazlı kullanıcı yolculuklarından (müşteri, backoffice yöneticisi) çıkarılır ve gerçek kullanıcının yapacağı "yaramazlıklarla" bozulur.
 
 Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2/v3 karşılaştırması) Faz 5'te hazırlanır.
@@ -18,7 +18,7 @@ Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2
 | Modül | Senaryo listesi | Testler |
 |---|---|---|
 | YZ servisi — Adım 1 (önbellek) | Liste sonradan çıkarıldı (bkz. aşağı) | ✅ 11 test (yöntem belirlenmeden yazıldı) |
-| YZ servisi — Adım 2 (embedding) | ⏳ onay bekliyor | — |
+| YZ servisi — Adım 2 (embedding) | ✅ onaylandı (12.12.2026) | ✅ 27 test |
 
 ---
 
@@ -38,7 +38,11 @@ Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2
 | C-10 | `/cache/reload` 202 döner ve yenilemeyi arka planda başlatır | ✅ |
 | C-11 | `/cache/reload` "no running event loop" hatası vermez (regresyon) | ✅ |
 
-## YZ servisi — Adım 2: embedding (onay bekliyor)
+## YZ servisi — Adım 2: embedding (onaylandı, testler yazıldı)
+
+Kararlar:
+- Ollama kapalıyken PDF yüklemesi **kabul edilir**: veri önce veritabanına yazılır, embedding sonra veritabanındaki kayıtlardan hesaplanır (E-6, U-2).
+- Mutation testing (mutmut) YZ servisi bitince tüm modüllere birlikte çalıştırılacak. Ara kontrol olarak kod elle 3 yerden bozuldu, üçünü de testler yakaladı.
 
 ### Ollama istemcisi (`ollama_client.py`)
 
@@ -81,3 +85,5 @@ Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2
 | U-4 | `/embed` | Sıra korunur |
 | U-5 | `/embed`, Ollama hata verir | HTTP 200; her metin için `null` ve `error` alanı (sözleşme 2.3) |
 | U-6 | `/health` | Embedding özeti: model, boyut, eksik sayısı, son hata |
+
+Test dosyaları: `tests/test_ollama_client.py` (O), `tests/test_cache_embeddings.py` (E), `tests/test_embedding_endpoints.py` (U). Çalıştırma: `cd ai-service && python -m pytest -q`
