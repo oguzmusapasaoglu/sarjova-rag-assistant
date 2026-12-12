@@ -1,0 +1,33 @@
+# Ortam ve gizli bilgiler
+.env
+*.env
+!.env.example
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+ai-service/.index/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node
+node_modules/
+
+# Editör / işletim sistemi
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Paketler ve geçici dosyalar
+*.zip
+*.log
+~$*
