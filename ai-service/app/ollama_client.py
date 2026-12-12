@@ -34,8 +34,9 @@ class OllamaClient:
         transport: httpx.AsyncBaseTransport | None = None,
     ):
         # transport: testlerde gerçek Ollama yerine sahte HTTP cevapları vermek için (httpx.MockTransport)
+        self._base_url = base_url or settings.ollama_url
         self._http = httpx.AsyncClient(
-            base_url=base_url or settings.ollama_url,
+            base_url=self._base_url,
             timeout=timeout or settings.request_timeout,
             transport=transport,
         )
@@ -59,7 +60,7 @@ class OllamaClient:
         try:
             r = await self._http.post("/api/embed", json={"model": model, "input": texts})
         except httpx.HTTPError as ex:
-            raise OllamaError(f"Ollama'ya ulaşılamadı ({settings.ollama_url}): {ex}") from ex
+            raise OllamaError(f"Ollama'ya ulaşılamadı ({self._base_url}): {ex}") from ex
 
         if r.status_code == 404:
             # Ollama, indirilmemiş bir model için 404 döner

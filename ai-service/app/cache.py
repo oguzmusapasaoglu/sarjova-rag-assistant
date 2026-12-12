@@ -11,7 +11,7 @@ tek satırda değiştirilir (atomik). Böylece yenileme sırasında gelen sorula
 Hazırlama aşaması (_build):
   - Adım 2: embedding'i eksik chunk/SSS'lerin vektörleri Ollama ile hesaplanır ve API'ye geri yazılır.
             Ollama hazır değilse (ör. model hâlâ iniyor) eksikler kaydedilir ve periyodik kontrolde tekrar denenir.
-  - Adım 3: arama indeksleri (vektör matrisi, BM25) buraya eklenecek.
+  - Adım 3: arama indeksleri (vektör matrisi, BM25) kurulur.
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from .api_client import ApiClient
 from .config import settings
 from .models import Snapshot
 from .ollama_client import OllamaClient, OllamaError
+from .retrieval import Retriever, build_items
 
 log = logging.getLogger("cache")
 
@@ -57,10 +58,11 @@ class EmbeddingStats:
 
 @dataclass
 class CacheEntry:
-    """Bellekte tutulan, kullanıma hazır veri. Adım 3'te arama indeksleri de buraya eklenecek."""
+    """Bellekte tutulan, kullanıma hazır veri: snapshot + arama indeksleri."""
 
     snapshot: Snapshot
     embeddings: EmbeddingStats = field(default_factory=EmbeddingStats)
+    retriever: Retriever | None = None
     built_at: float = field(default_factory=time.time)
 
 
@@ -143,9 +145,13 @@ class CacheManager:
     # İç işler
     # ------------------------------------------------------------------
     async def _build(self, snapshot: Snapshot) -> CacheEntry:
-        """Snapshot'tan kullanıma hazır önbellek üretir. Adım 3: vektör matrisi ve BM25 indeksi buraya eklenecek."""
+        """Snapshot'tan kullanıma hazır önbellek üretir: eksik embedding'leri tamamlar, arama indekslerini kurar."""
         stats = await self._fill_missing_embeddings(snapshot)
-        return CacheEntry(snapshot=snapshot, embeddings=stats)
+        items, vectors = build_items(snapshot)
+        if stats.dimension:
+            # Hâlâ farklı boyutta kalan vektör varsa (Ollama hata verdiyse) indekse alma: matris tek boyutlu olmalı
+            vectors = [v if v and len(v) == stats.dimension else None for v in vectors]
+        return CacheEntry(snapshot=snapshot, embeddings=stats, retriever=Retriever(items, vectors))
 
     async def _fill_missing_embeddings(self, snapshot: Snapshot) -> EmbeddingStats:
         """Embedding'i olmayan chunk ve SSS'lerin vektörlerini hesaplar ve API'ye geri yazar.

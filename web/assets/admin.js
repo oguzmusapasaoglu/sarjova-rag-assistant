@@ -248,6 +248,93 @@
   }
 
   // ---------------------------------------------------------------------
+  // Arama testi
+  // ---------------------------------------------------------------------
+  const searchState = { query: "", mode: "compare", topK: 4, threshold: "" };
+  const modeNames = { hybrid: "Hibrit (vektör + BM25)", vector: "Sadece vektör", bm25: "Sadece BM25" };
+
+  async function viewSearch() {
+    const opt = (v, t) => `<option value="${v}" ${v === searchState.mode ? "selected" : ""}>${t}</option>`;
+    $view.innerHTML = header("Arama testi",
+      "Bir sorunun bilgi tabanından hangi chunk'ları getirdiğini skorlarıyla gösterir. Cevap üretilmez, model çağrılmaz; sadece arama (retrieval) çalışır.") + `
+      <div class="card">
+        <div class="toolbar">
+          <input class="input" id="sq" placeholder="Örn: Ekranda E03 yazıyor, ne yapmalıyım?" value="${esc(searchState.query)}" style="flex:1;min-width:320px">
+          <select class="select" id="smode">${opt("compare", "Üç yöntemi karşılaştır")}${opt("", "Ayarlardaki mod")}${opt("hybrid", modeNames.hybrid)}${opt("vector", modeNames.vector)}${opt("bm25", modeNames.bm25)}</select>
+          <input class="input" id="sk" type="number" min="1" max="20" value="${searchState.topK}" style="width:80px;min-width:0" title="top_k">
+          <input class="input" id="sth" type="number" min="0" max="1" step="0.01" placeholder="eşik" value="${esc(searchState.threshold)}" style="width:90px;min-width:0" title="Benzerlik eşiği (boş: ayarlardaki)">
+          <button class="btn primary" id="sgo">Ara</button>
+        </div>
+      </div>
+      <div id="sres"></div>`;
+    const go = () => {
+      searchState.query = document.getElementById("sq").value.trim();
+      searchState.mode = document.getElementById("smode").value;
+      searchState.topK = +document.getElementById("sk").value || 4;
+      searchState.threshold = document.getElementById("sth").value;
+      if (searchState.query) runSearch();
+    };
+    document.getElementById("sgo").addEventListener("click", go);
+    document.getElementById("sq").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    if (searchState.query) runSearch();
+  }
+
+  async function searchOnce(mode) {
+    const body = { query: searchState.query, mode: mode || null, topK: searchState.topK,
+      threshold: searchState.threshold === "" ? null : +searchState.threshold };
+    return api("search-test", { method: "POST", json: body });
+  }
+
+  function metaLine(r) {
+    return `<div class="search-meta">
+      <span>Mod: <b>${esc(modeNames[r.mode] || r.mode)}</b></span>
+      <span>En iyi kosinüs: <b>${r.best_vector_score ?? "—"}</b></span>
+      <span>Embedding: ${r.embed_ms ?? "—"} ms · Arama: ${r.search_ms ?? "—"} ms</span>
+      ${r.below_threshold ? '<span class="badge warn">Eşiğin altında — model çağrılmaz, "bilgi bulamadım" denir</span>' : ""}
+      ${r.degraded ? `<span class="badge danger" title="${esc(r.degraded)}">Sadece BM25'e düştü</span>` : ""}
+    </div>`;
+  }
+
+  async function runSearch() {
+    const box = document.getElementById("sres");
+    box.innerHTML = '<div class="card"><span class="spinner"></span> Aranıyor…</div>';
+    try {
+      if (searchState.mode === "compare") {
+        const modes = ["vector", "bm25", "hybrid"];
+        const results = await Promise.all(modes.map(searchOnce));
+        box.innerHTML = `<div class="card"><h2>Karşılaştırma (top_k = ${searchState.topK})</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:0">Üç yöntemde de ilk sıraya çıkan chunk vurgulanır. Hibrit sonuç, diğer ikisinin sıralarından RRF ile hesaplanır.</p>
+          <div class="compare">${results.map((r, i) => `<div>
+            <h3>${esc(modeNames[modes[i]])}</h3>${metaLine(r)}
+            <ol>${(r.hits.length ? r.hits : r.candidates).map(h => `<li class="${h.chunk_id === results[2].hits[0]?.chunk_id ? "expected" : ""}">
+              <span class="mono">${esc(h.chunk_id)}</span><br><b>${esc(h.doc_title)}</b> — ${esc(h.section)}<br>
+              <span style="color:var(--muted)">skor ${h.score}${h.vector_score != null ? ` · kosinüs ${h.vector_score}` : ""}${h.bm25_score != null ? ` · bm25 ${h.bm25_score}` : ""}</span></li>`).join("") || "<li>Sonuç yok</li>"}</ol>
+          </div>`).join("")}</div></div>`;
+      } else {
+        const r = await searchOnce(searchState.mode);
+        const rows = r.hits.length ? r.hits : r.candidates;
+        const max = Math.max(...rows.map(h => h.score), 1e-9);
+        box.innerHTML = `<div class="card">${metaLine(r)}
+          <table><thead><tr><th>#</th><th>Chunk</th><th>Doküman / Bölüm</th><th>Skor</th><th>Kosinüs (sıra)</th><th>BM25 (sıra)</th><th></th></tr></thead><tbody>
+          ${rows.map((h, i) => `<tr class="${r.below_threshold ? "inactive" : ""}">
+            <td>${i + 1}</td><td class="mono">${esc(h.chunk_id)}</td>
+            <td><b>${esc(h.doc_title)}</b><br><span style="color:var(--muted)">${esc(h.section)}</span></td>
+            <td style="white-space:nowrap">${h.score}<span class="score-bar" style="width:${Math.round(60 * h.score / max)}px"></span></td>
+            <td>${h.vector_score ?? "—"}${h.vector_rank ? ` (${h.vector_rank})` : ""}</td>
+            <td>${h.bm25_score ?? "—"}${h.bm25_rank ? ` (${h.bm25_rank})` : ""}</td>
+            <td class="actions"><button class="btn small" data-text="${i}">Metin</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty-row">Sonuç yok.</td></tr>'}
+          </tbody></table></div>`;
+        box.querySelectorAll("[data-text]").forEach(b => b.addEventListener("click", () => {
+          const h = rows[+b.dataset.text];
+          openModal(h.chunk_id, `<p style="margin-top:0"><b>${esc(h.doc_title)}</b> — ${esc(h.section)}</p><pre class="block">${esc(h.text)}</pre>`);
+        }));
+      }
+    } catch (err) {
+      box.innerHTML = `<div class="card" style="color:var(--danger)">${esc(err.message)}</div>`;
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Manuel SSS
   // ---------------------------------------------------------------------
   async function viewFaqs(params) {
@@ -585,6 +672,7 @@
     panel: viewPanel,
     documents: viewDocuments,
     chunks: viewChunks,
+    search: viewSearch,
     faqs: viewFaqs,
     banned: viewBanned,
     prompts: viewPrompts,

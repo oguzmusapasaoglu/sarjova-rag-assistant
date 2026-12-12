@@ -12,6 +12,7 @@ public sealed record ChunkActiveRequest(bool Active);
 public sealed record BannedWordRequest(string Word);
 public sealed record PromptUpdateRequest(string Content);
 public sealed record ReviewRequest(ReviewStatus Status);
+public sealed record SearchTestRequest(string Query, string? Mode, int? TopK, double? Threshold);
 
 public sealed record ChunkDto(
     string Id, string DocumentId, string ChunkKey, int Order, string DocTitle, string Section, int Page,
@@ -42,6 +43,26 @@ public static class AdminEndpoints
         MapSettings(admin.MapGroup("/settings").WithTags("Backoffice - Ayarlar"));
         MapLogs(admin.MapGroup("").WithTags("Backoffice - Konuşmalar"));
         MapSecurity(admin.MapGroup("/security").WithTags("Backoffice - Şüpheli mesajlar"));
+
+        admin.MapPost("/search-test", async (SearchTestRequest req, AiServiceClient ai, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.Query)) return Results.BadRequest(new { error = "Soru boş olamaz." });
+            try
+            {
+                var (status, body) = await ai.SearchAsync(new
+                {
+                    query = req.Query.Trim(),
+                    mode = string.IsNullOrWhiteSpace(req.Mode) ? null : req.Mode,
+                    top_k = req.TopK,
+                    threshold = req.Threshold,
+                }, ct);
+                return Results.Content(body, "application/json", statusCode: status);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                return Results.Json(new { error = $"YZ servisine ulaşılamadı: {ex.Message}" }, statusCode: 502);
+            }
+        }).WithTags("Backoffice - Arama testi").WithSummary("Bir sorunun hangi chunk'ları getirdiğini skorlarıyla gösterir");
     }
 
     private static void MapSecurity(RouteGroupBuilder g)

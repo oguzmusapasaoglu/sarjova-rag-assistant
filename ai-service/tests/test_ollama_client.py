@@ -93,7 +93,7 @@ async def test_O7_ollamaya_ulasilamazsa_adres_belirtilir():
     def handler(request):
         raise httpx.ConnectError("bağlantı reddedildi")
     client = OllamaClient(base_url="http://ollama-test:11434", transport=httpx.MockTransport(handler))
-    with pytest.raises(OllamaError, match="ulaşılamadı"):
+    with pytest.raises(OllamaError, match=r"ulaşılamadı \(http://ollama-test:11434\)"):
         await client.embed(["x"], "bge-m3")
 
 

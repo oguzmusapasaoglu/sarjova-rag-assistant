@@ -128,6 +128,14 @@ public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> 
         return (await resp.Content.ReadFromJsonAsync<AiChatResponse>(cts.Token))!;
     }
 
+    /// <summary>Teşhis amaçlı arama (YZ servisi /search). Cevap olduğu gibi (JSON metni) döndürülür.</summary>
+    public async Task<(int Status, string Body)> SearchAsync(object request, CancellationToken ct)
+    {
+        using var cts = Timeout(ct, _opt.ChatTimeoutSeconds);
+        using var resp = await http.PostAsJsonAsync("/search", request, cts.Token);
+        return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync(cts.Token));
+    }
+
     /// <summary>YZ servisine önbelleğini yenilemesini söyler. Hata olursa sadece loglar;
     /// YZ servisi zaten periyodik olarak sürüm kontrolü yapar.</summary>
     public async Task NotifyReloadAsync(long configVersion)

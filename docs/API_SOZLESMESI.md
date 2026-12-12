@@ -178,6 +178,27 @@ Kullanıcı mesajı modele gitmeden önce aşağıdaki sırayla kontrol edilir. 
 | `blocked` (dil) | Şu anda yalnızca Türkçe destek verebiliyoruz. Lütfen sorunuzu Türkçe yazın. |
 | `blocked` (yasaklı kelime) | Mesajınızda uygun olmayan ifadeler bulunduğu için yanıt veremiyorum. Lütfen sorunuzu yeniden yazın. |
 
+### 2.6 `POST /search` (teşhis amaçlı)
+Bir sorunun hangi chunk'ları getirdiğini skorlarıyla döner; model çağrılmaz. Backoffice'teki **Arama testi** ekranı (`POST /api/admin/search-test` üzerinden) ve değerlendirme betikleri kullanır. `mode`, `top_k`, `threshold` boş bırakılırsa backoffice ayarları kullanılır.
+
+```json
+// istek
+{ "query": "Ekranda E03 yazıyor, ne yapmalıyım?", "mode": "hybrid", "top_k": 4, "threshold": null }
+// cevap
+{
+  "mode": "hybrid", "degraded": null, "below_threshold": false, "best_vector_score": 0.5315,
+  "embed_ms": 182, "search_ms": 0,
+  "hits": [
+    { "chunk_id": "SJV-KB-07#04", "kind": "chunk", "doc_title": "İstasyon Hata Kodları", "section": "E03 – Yalıtım hatası",
+      "source_file": "07_hata_kodlari.pdf", "score": 0.032522, "vector_score": 0.5296, "vector_rank": 2,
+      "bm25_score": 3.729, "bm25_rank": 1, "text": "..." }
+  ],
+  "candidates": []
+}
+```
+- `degraded`: Soru vektörü hesaplanamadıysa (Ollama hatası) arama sadece BM25 ile yapılır ve sebebi burada yazar.
+- `below_threshold: true` ise `hits` boştur; eşikten önceki sonuçlar `candidates` içinde görünür.
+
 ### 2.5 `POST /cache/reload`
 Backoffice'te bir şey değiştiğinde API çağırır. YZ servisi `202` döner ve önbelleği arka planda yeniden yükler.
 

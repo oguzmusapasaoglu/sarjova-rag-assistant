@@ -3,7 +3,7 @@
 Birlikte adım adım yazılıyor:
   ✅ Adım 1: ayarlar, API istemcisi, önbellek (yükleme, yenileme, sürüm kontrolü), /health
   ✅ Adım 2: Ollama istemcisi ve embedding (/ingest, /embed, eksik embedding tamamlama)
-  ⏳ Adım 3: arama (vektör, BM25, hibrit/RRF, eşik)
+  ✅ Adım 3: arama (vektör, BM25, hibrit/RRF, eşik), /search
   ⏳ Adım 4: güvenlik filtreleri (normalleştirme, injection kalıpları, dil, yasaklı kelime, kanarya)
   ⏳ Adım 5: prompt kurma (v1/v2/v3, few-shot, router), cevap üretimi, atıf numaralandırma
   ⏳ Adım 6: /chat'te hepsini birleştirme
@@ -21,9 +21,10 @@ from pydantic import BaseModel
 
 from .api_client import ApiClient
 from .cache import CacheManager
-from .config import TEST_DATA_NOTICE, settings
+from .config import REFUSAL_NO_INFO, TEST_DATA_NOTICE, settings
 from .ingest import chunk_pdf
 from .ollama_client import OllamaClient, OllamaError
+from .retrieval import SearchResult
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
 
@@ -72,6 +73,47 @@ class ChatRequest(BaseModel):
 
 class ReloadRequest(BaseModel):
     config_version: int | None = None
+
+
+class SearchRequest(BaseModel):
+    query: str
+    mode: str | None = None          # hybrid | vector | bm25 — boşsa backoffice ayarı
+    top_k: int | None = None
+    threshold: float | None = None
+
+
+async def embed_query(text: str) -> list[float]:
+    return (await ollama.embed([text], current_embed_model()))[0]
+
+
+async def run_search(query: str, mode: str | None = None, top_k: int | None = None,
+                     threshold: float | None = None) -> SearchResult:
+    """Backoffice ayarlarıyla (veya verilen değerlerle) arama yapar."""
+    entry = cache.current
+    s = entry.snapshot.settings
+    return await entry.retriever.search(
+        query,
+        embed_query,
+        mode=mode or s.retrieval_mode,
+        top_k=top_k or s.top_k,
+        threshold=s.similarity_threshold if threshold is None else threshold,
+    )
+
+
+def hit_dict(hit) -> dict:
+    return {
+        "chunk_id": hit.item.key,
+        "kind": hit.item.kind,
+        "doc_title": hit.item.doc_title,
+        "section": hit.item.section,
+        "source_file": hit.item.source_file,
+        "score": round(hit.score, 6),
+        "vector_score": None if hit.vector_score is None else round(hit.vector_score, 4),
+        "vector_rank": hit.vector_rank,
+        "bm25_score": None if hit.bm25_score is None else round(hit.bm25_score, 4),
+        "bm25_rank": hit.bm25_rank,
+        "text": hit.item.text,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -160,30 +202,54 @@ async def embed(req: EmbedRequest):
         return {"embeddings": [None for _ in req.texts], "error": str(ex)}
 
 
+@app.post("/search")
+async def search(req: SearchRequest):
+    """Teşhis amaçlı arama: bir sorunun hangi chunk'ları getirdiğini skorlarıyla gösterir.
+    Backoffice'teki "Arama testi" ekranı ve değerlendirme betiği kullanır (sözleşme 2.6)."""
+    if not cache.is_loaded:
+        raise HTTPException(status_code=503, detail="YZ servisi henüz hazır değil (önbellek yükleniyor).")
+    result = await run_search(req.query, req.mode, req.top_k, req.threshold)
+    return {
+        "mode": result.mode,
+        "degraded": result.degraded,
+        "below_threshold": result.below_threshold,
+        "best_vector_score": None if result.best_vector_score is None else round(result.best_vector_score, 4),
+        "embed_ms": result.embed_ms,
+        "search_ms": result.search_ms,
+        "hits": [hit_dict(h) for h in result.hits],
+        "candidates": [hit_dict(h) for h in result.candidates] if result.below_threshold else [],
+    }
+
+
 @app.post("/chat")
-def chat(req: ChatRequest):
-    """Soru cevaplama (sözleşme 2.4). Şimdilik önbelleğin çalıştığını gösteren yer tutucu cevap döner."""
+async def chat(req: ChatRequest):
+    """Soru cevaplama (sözleşme 2.4).
+    Şimdilik: arama gerçek; cevap yerine bulunan chunk'lar listelenir (cevap üretimi Adım 5)."""
     if not cache.is_loaded:
         raise HTTPException(status_code=503, detail="YZ servisi henüz hazır değil (önbellek yükleniyor).")
 
     started = time.perf_counter()
     snap = cache.current.snapshot
-    answer = (
-        "[Geliştirme aşaması — Adım 2] Önbellek hazır: "
-        f"yapılandırma sürümü {snap.config_version}, {len(snap.chunks)} chunk, {len(snap.faqs)} SSS, "
-        f"aktif prompt {snap.settings.active_prompt_version}, model {snap.settings.chat_model}, "
-        f"embedding {cache.current.embeddings.dimension or '?'} boyutlu ({cache.current.embeddings.missing_after} eksik). "
-        "Arama ve cevap üretimi sonraki adımlarda eklenecek."
-    )
+    result = await run_search(req.message)
+    retrieved = [{"chunk_id": h.item.key, "score": round(h.score, 6)} for h in result.hits]
+
+    if not result.hits:
+        answer, answer_type = REFUSAL_NO_INFO, "no_info"
+    else:
+        lines = [f"{i}. {h.item.doc_title} — {h.item.section}" for i, h in enumerate(result.hits, start=1)]
+        answer = ("[Geliştirme aşaması — Adım 3] Cevap üretimi Adım 5'te eklenecek. "
+                  f"Sorunuz için bulunan bilgiler ({result.mode} arama):\n" + "\n".join(lines))
+        answer_type = "answered"
+
     return {
         "answer": answer,
-        "answer_type": "answered",
+        "answer_type": answer_type,
         "intent": None,
         "prompt_version": snap.settings.active_prompt_version,
         "model": None,
         "filter_reason": None,
         "sources": [],
-        "retrieved": [],
+        "retrieved": retrieved,
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "security": {"suspicious": False, "risk": None, "signals": []},
     }
