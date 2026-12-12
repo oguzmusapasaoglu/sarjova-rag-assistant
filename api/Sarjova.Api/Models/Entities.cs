@@ -85,6 +85,8 @@ public sealed class PromptTemplate : Entity
     public string Version { get; set; } = "";
     public string Name { get; set; } = "";       // system | answer | router | fewshot | judge
     public string Content { get; set; } = "";
+    /// <summary>Backoffice'ten elle düzenlendi mi? Düzenlenmemiş şablonlar açılışta dosyadan güncellenir.</summary>
+    public bool Customized { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 

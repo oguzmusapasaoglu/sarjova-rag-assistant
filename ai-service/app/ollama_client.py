@@ -1,4 +1,4 @@
-"""Ollama istemcisi (Adım 2: embedding; Adım 5'te cevap üretimi eklenecek).
+"""Ollama istemcisi: embedding (Adım 2) ve cevap üretimi (Adım 5).
 
 Embedding nedir?
   Bir metni, anlamını temsil eden sabit uzunlukta bir sayı dizisine (vektör) çevirmektir.
@@ -8,11 +8,16 @@ Embedding nedir?
 
 Ollama REST API: POST /api/embed  {"model": "...", "input": ["metin1", "metin2"]}
                  →  {"embeddings": [[...], [...]]}
+                 POST /api/chat   {"model": "...", "messages": [{"role": "system", "content": "..."}, ...],
+                                   "stream": false, "options": {"temperature": 0.1, "num_ctx": 8192}}
+                 →  {"message": {"role": "assistant", "content": "..."}, "prompt_eval_count": 2310, "eval_count": 85}
 """
 from __future__ import annotations
 
 import logging
 import math
+import time
+from dataclasses import dataclass
 
 import httpx
 
@@ -23,6 +28,15 @@ log = logging.getLogger("ollama")
 
 class OllamaError(RuntimeError):
     """Ollama'ya ulaşılamadı veya beklenmeyen bir cevap döndü."""
+
+
+@dataclass
+class ChatResult:
+    content: str
+    prompt_tokens: int | None = None        # modele giden token sayısı
+    completion_tokens: int | None = None    # modelin ürettiği token sayısı
+    ms: int = 0
+    truncated: bool = False                 # prompt bağlam penceresini doldurdu mu (baş kısmı kesilmiş olabilir)
 
 
 class OllamaClient:
@@ -72,6 +86,50 @@ class OllamaClient:
         if len(embeddings) != len(texts):
             raise OllamaError(f"Ollama {len(texts)} metin için {len(embeddings)} vektör döndü.")
         return [normalize(v) for v in embeddings]
+
+    async def chat(self, messages: list[dict], model: str, temperature: float = 0.1,
+                   json_format: bool = False, num_ctx: int | None = None) -> ChatResult:
+        """Sohbet modeline mesaj listesi gönderir ve cevabı döner.
+
+        messages: [{"role": "system"|"user"|"assistant", "content": "..."}] — eskiden yeniye.
+        json_format: True ise Ollama çıktıyı geçerli JSON olmaya zorlar (router için).
+        """
+        num_ctx = num_ctx or settings.chat_num_ctx
+        body = {
+            "model": model,
+            "messages": messages,
+            "stream": False,
+            "options": {"temperature": temperature, "num_ctx": num_ctx},
+        }
+        if json_format:
+            body["format"] = "json"
+
+        started = time.perf_counter()
+        try:
+            r = await self._http.post("/api/chat", json=body)
+        except httpx.HTTPError as ex:
+            raise OllamaError(f"Ollama'ya ulaşılamadı ({self._base_url}): {ex}") from ex
+        if r.status_code == 404:
+            raise OllamaError(f"'{model}' modeli Ollama'da yok. İndirmek için: ollama pull {model}")
+        if r.status_code >= 400:
+            raise OllamaError(f"Ollama hatası ({r.status_code}): {r.text[:300]}")
+
+        data = r.json()
+        content = (data.get("message") or {}).get("content")
+        if content is None:
+            raise OllamaError("Ollama cevabında 'message.content' yok.")
+        prompt_tokens = data.get("prompt_eval_count")
+        truncated = prompt_tokens is not None and prompt_tokens >= num_ctx
+        if truncated:
+            log.warning("Prompt bağlam penceresini doldurdu (%s/%s token) — baş kısmı kesilmiş olabilir.",
+                        prompt_tokens, num_ctx)
+        return ChatResult(
+            content=content.strip(),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=data.get("eval_count"),
+            ms=int((time.perf_counter() - started) * 1000),
+            truncated=truncated,
+        )
 
     async def list_models(self) -> list[str]:
         """İndirilmiş modellerin adları (GET /api/tags). /health ve teşhis için."""

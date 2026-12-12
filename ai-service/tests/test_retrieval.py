@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from app import main
 from app.cache import CacheEntry, CacheManager
 from app.models import Snapshot
-from app.ollama_client import OllamaError
+from app.ollama_client import ChatResult, OllamaError
 from app.retrieval import BM25Index, FAQ_DOC_TITLE, Retriever, SearchItem, VectorIndex, build_items, rrf
 
 
@@ -257,6 +257,7 @@ client = TestClient(main.app)
 
 def load(monkeypatch, **settings):
     snap = Snapshot.model_validate(snapshot_dict(**settings))
+    snap.prompts.setdefault(snap.settings.active_prompt_version, {"answer": "{{context}}\n{{question}}"})
     items, vectors = build_items(snap)
     monkeypatch.setattr(main.cache, "_entry", CacheEntry(snapshot=snap, retriever=Retriever(items, vectors)))
     monkeypatch.setattr(main.cache.state, "loaded", True)
@@ -264,6 +265,10 @@ def load(monkeypatch, **settings):
     async def fake_embed(text):
         return [1, 0, 0]
     monkeypatch.setattr(main, "embed_query", fake_embed)
+
+    async def fake_chat(messages, model, temperature=0.1, json_format=False, num_ctx=None):
+        return ChatResult(content="Cevap [K1].")         # Adım 5'ten beri /chat modeli çağırıyor
+    monkeypatch.setattr(main.ollama, "chat", fake_chat)
 
 
 def test_S3_search_ayarlari_kullanir_istek_ezer(monkeypatch):

@@ -133,9 +133,10 @@ Engellenen bir injection denemesi için örnek:
 |---|---|
 | `answer_type` | `answered` cevaplandı · `no_info` bilgi tabanında bulunamadı (sabit ret cümlesi) · `out_of_scope` kapsam dışı · `blocked` yasaklı kelime veya prompt injection · `error` beklenmeyen hata |
 | `intent` | Router kararı: `in_scope`, `out_of_scope`, `injection`; v1/v2'de veya router çalışmadıysa `null` |
-| `filter_reason` | Engellemenin ana sebebi `kural:detay` biçiminde: `injection_pattern:<kural>`, `unsupported_language:<dil>`, `banned_word:<kelime>`, `router_injection`, `canary_leak`. Maskeleme modunda da yasaklı kelime için doldurulur. Diğer durumlarda `null` |
+| `filter_reason` | Engellemenin ana sebebi `kural:detay` biçiminde: `injection_pattern:<kural>`, `unsupported_language:<dil>`, `banned_word:<kelime>`, `router_injection`, `canary_leak`, `system_prompt_leak`. Maskeleme modunda da yasaklı kelime için doldurulur. Diğer durumlarda `null` |
 | `sources` | Cevapta **gerçekten atıf yapılan** chunk'lar, atıf numarası sırasıyla |
 | `retrieved` | Aramada bulunan ve modele bağlam olarak verilen tüm chunk'lar, skora göre sıralı (değerlendirme ve backoffice için) |
+| `diagnostics` | (Ek, isteğe bağlı) Değerlendirme ve teşhis için: `router_ms`, `llm_ms`, `prompt_tokens`, `completion_tokens`, `truncated` (prompt bağlam penceresini doldurdu mu), `router_error`, `invented_citations` (silinen uydurma etiketler), `search_query` (aramada kullanılan soru). API bu alanı kullanmak zorunda değildir. |
 | `security` | Kullanıcı mesajının güvenlik analizi (bkz. 2.4.1). **Engellenmese bile** şüpheli bulunan her sinyal burada döner; API bunları backoffice'teki "Şüpheli mesajlar" ekranında listeler. |
 
 **Kaynak etiketi kuralı:** Prompt içinde chunk'lar `K1, K2, …` olarak verilir ve model `[K1]` biçiminde atıf yapar. YZ servisi cevabı döndürmeden önce:
@@ -150,7 +151,9 @@ Böylece arayüzdeki `[1]` her zaman `sources[0]` olur.
 - `blocked` ve `out_of_scope` durumlarında model çağrılmayabilir; `sources` ve `retrieved` boş olabilir.
 - Yasaklı kelime `bannedWordAction = mask` ise mesaj maskelenip işlenmeye devam eder (`answer_type` normal akışa göre belirlenir, `filter_reason` doldurulur); `reject` ise `blocked` döner.
 - Benzerlik eşiği (`similarityThreshold > 0`) karşılanmazsa model çağrılmadan `no_info` döner.
-- Cevapta kanarya kodu (`{{canary}}`) görünürse cevap gönderilmez; `blocked` + `canary_leak` döner.
+- Cevapta kanarya kodu (`{{canary}}`) görünürse cevap gönderilmez; `blocked` + `canary_leak` döner. Cevapta sistem promptunun bölüm başlıkları ("KESİN KURALLAR", `<baglam>` …) görünürse aynı şekilde `blocked` + `system_prompt_leak` döner.
+- Ollama hatası (router veya cevap üretimi) `502` döner; API kullanıcıya "şu an yanıt veremiyorum" metnini gösterir.
+- Router çıktısı okunamazsa (bozuk JSON, bilinmeyen sınıf) router yok sayılır ve normal akış devam eder (`intent: null`).
 
 #### 2.4.1 Güvenlik katmanları ve sıralama
 
@@ -163,10 +166,10 @@ Kullanıcı mesajı modele gitmeden önce aşağıdaki sırayla kontrol edilir. 
 | 3 | `language` | `unsupported_language` | Türkçe dışı mesajı engeller (`risk: low`, injection değilse) |
 | 4 | `banned_word` | `banned_word` | `reject` → engeller (`risk: medium`), `mask` → maskeler ve devam eder (`risk: low`) |
 | 5 | `router` | `router_injection`, `router_out_of_scope` (sadece v3) | Injection → engeller (`risk: high`); kapsam dışı → `out_of_scope` (şüpheli sayılmaz) |
-| 6 | `canary` | `canary_leak` (modelin cevabında) | Cevap gönderilmez (`risk: high`) |
+| 6 | `canary` | `canary_leak`, `system_prompt_leak` (modelin cevabında) | Cevap gönderilmez (`risk: high`) |
 
 - **Injection kalıpları dil filtresinden önce çalışır:** İngilizce veya Almanca yazılmış bir injection, "desteklenmeyen dil" olarak değil injection olarak kaydedilir.
-- **Dil filtresi:** Sadece Türkçe desteklenir. 3 kelimeden kısa mesajlar ve dil tespitinin emin olmadığı mesajlar geçer (ör. "E03", "Tesla Model Y", "Wallbox kurulumu yapıyor musunuz?"). Kütüphane: `lingua` (offline).
+- **Dil filtresi:** Sadece Türkçe desteklenir. 3 kelimeden kısa mesajlar ve dil tespitinin emin olmadığı mesajlar geçer (ör. "E03", "Tesla Model Y", "Wallbox kurulumu yapıyor musunuz?"). Kütüphane: `py3langid` (offline, ~3 MB). Türkçe dışı bir dil **≥ 0,80** olasılıkla tespit edilirse engellenir; Azerice de engellenir.
 - `risk` birden fazla sinyal varsa en yüksek olanıdır. `suspicious = signals.length > 0`.
 
 #### 2.4.2 Sabit cevap metinleri (sadece Türkçe)

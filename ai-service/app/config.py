@@ -33,6 +33,11 @@ class Settings:
     # Tek istekte Ollama'ya gönderilecek metin sayısı (çok büyük olursa bellek/zaman aşımı riski)
     embed_batch_size: int = int(os.getenv("EMBED_BATCH_SIZE", "16"))
 
+    # Cevap üretimi: modelin bağlam penceresi (token). Ollama'nın varsayılanı küçük olabilir;
+    # v3 promptu (kurallar + few-shot + 4 kaynak + geçmiş) ~3.000 token tuttuğu için açıkça veriyoruz.
+    # Pencere dolarsa Ollama promptun BAŞINI (sistem mesajını) sessizce keser — kurallar kaybolur.
+    chat_num_ctx: int = int(os.getenv("CHAT_NUM_CTX", "8192"))
+
     # PDF chunk'lama
     chunk_max_chars: int = int(os.getenv("CHUNK_MAX_CHARS", "900"))
 

@@ -346,7 +346,7 @@ public static class AdminEndpoints
                 catch (System.Text.Json.JsonException ex) { return Results.BadRequest(new { error = $"Few-shot geçerli bir JSON değil: {ex.Message}" }); }
             }
             var result = await db.Prompts.UpdateOneAsync(x => x.Version == version && x.Name == name,
-                Builders<PromptTemplate>.Update.Set(x => x.Content, req.Content).Set(x => x.UpdatedAt, DateTime.UtcNow),
+                Builders<PromptTemplate>.Update.Set(x => x.Content, req.Content).Set(x => x.Customized, true).Set(x => x.UpdatedAt, DateTime.UtcNow),
                 cancellationToken: ct);
             if (result.MatchedCount == 0) return Results.NotFound();
             await config.BumpAsync(ct);

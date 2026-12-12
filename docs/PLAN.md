@@ -41,9 +41,8 @@
 - [x] **Adım 2:** Embedding (Ollama bge-m3), eksik vektörleri tamamlayıp API'ye geri yazma + 27 unit test
 - [x] **Adım 3:** Hibrit arama (vektör + BM25, RRF), benzerlik eşiği, `/search` + backoffice Arama testi ekranı, `scripts/compare_retrieval.py` + 31 unit test
 - [x] **Adım 4:** Güvenlik filtreleri: normalleştirme, injection kalıpları (TR/EN/DE), dil filtresi (sadece Türkçe, py3langid), yasaklı kelime (reddet/maskele), çıktı kontrolü (kanarya); şüpheli sinyaller API'ye — 92 test
-- [ ] v3 router (niyet sınıflandırma + soruyu bağımsızlaştırma)
-- [ ] Cevap üretimi, kaynak etiketlerini ayrıştırma
-- [ ] Konuşma/cevaplanamayan/filtre loglarını API'ye gönderme
+- [x] **Adım 5:** Cevap üretimi: Ollama sohbet istemcisi, v1/v2/v3 prompt kurulumu (few-shot konuşma olarak), v3 router (niyet + bağımsız soru), `[Kn]` → `[1..m]` numaralama, ret cümlesi tespiti, çıktıda kanarya kontrolü (unit testler senaryo onayı bekliyor)
+- [x] Konuşma/cevaplanamayan/filtre kayıtları: API, `/chat` cevabından kendisi kaydediyor (YZ servisi Mongo'ya yazmıyor)
 
 ### Faz 4 – Arayüzler (sade HTML + JS, ayrı nginx container) ✅
 - [x] Sohbet ekranı: cevap + kaynaklar, 👍/👎, altta küçük test verisi notu

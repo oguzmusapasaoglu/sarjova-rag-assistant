@@ -21,10 +21,12 @@ from pydantic import BaseModel
 
 from .api_client import ApiClient
 from .cache import CacheManager
-from .config import REFUSAL_NO_INFO, TEST_DATA_NOTICE, settings
-from .guardrails import check_input
+from .config import REFUSAL_NO_INFO, REFUSAL_OUT_OF_SCOPE, TEST_DATA_NOTICE, settings
+from .guardrails import GuardResult, check_input, check_output, max_risk, sig
 from .ingest import chunk_pdf
 from .ollama_client import OllamaClient, OllamaError
+from .prompting import (PromptNotFoundError, build_messages, build_router_messages, classify_answer,
+                        format_history, parse_router, renumber_citations, source_dict)
 from .retrieval import SearchResult
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
@@ -225,50 +227,103 @@ async def search(req: SearchRequest):
 @app.post("/chat")
 async def chat(req: ChatRequest):
     """Soru cevaplama (sözleşme 2.4).
-    Şimdilik: arama gerçek; cevap yerine bulunan chunk'lar listelenir (cevap üretimi Adım 5)."""
+
+    Sıra: güvenlik filtreleri → (v3) router → arama → prompt → model → çıktı kontrolü → kaynak numaralama.
+    Model çağrılmadan dönülebilen her durumda (engelleme, kapsam dışı, bilgi yok) model hiç çalışmaz.
+    """
     if not cache.is_loaded:
         raise HTTPException(status_code=503, detail="YZ servisi henüz hazır değil (önbellek yükleniyor).")
 
     started = time.perf_counter()
     snap = cache.current.snapshot
+    s = snap.settings
+    version = s.active_prompt_version
+    diag: dict = {"router_ms": None, "llm_ms": None, "prompt_tokens": None, "completion_tokens": None,
+                  "truncated": False, "router_error": None, "invented_citations": [], "search_query": None}
 
-    # 1) Güvenlik filtreleri: engellenirse arama ve model hiç çalışmaz
-    guard = check_input(req.message, snap.banned_words, snap.settings.banned_word_action)
-    if guard.blocked:
+    def respond(answer: str, answer_type: str, guard: GuardResult, intent: str | None = None,
+                sources: list | None = None, retrieved: list | None = None, model: str | None = None) -> dict:
         return {
-            "answer": guard.answer,
-            "answer_type": guard.answer_type,
-            "intent": None,
-            "prompt_version": snap.settings.active_prompt_version,
-            "model": None,
+            "answer": answer,
+            "answer_type": answer_type,
+            "intent": intent,
+            "prompt_version": version,
+            "model": model,
             "filter_reason": guard.filter_reason,
-            "sources": [],
-            "retrieved": [],
+            "sources": sources or [],
+            "retrieved": retrieved or [],
             "latency_ms": int((time.perf_counter() - started) * 1000),
             "security": guard.security(),
+            "diagnostics": diag,
         }
 
-    # 2) Arama: temizlenmiş (maskeleme modunda maskelenmiş) mesajla
-    result = await run_search(guard.text)
+    # 1) Güvenlik filtreleri: engellenirse router, arama ve model hiç çalışmaz
+    guard = check_input(req.message, snap.banned_words, s.banned_word_action)
+    if guard.blocked:
+        return respond(guard.answer, "blocked", guard)
+
+    history_text = format_history([h.model_dump() for h in req.history], s.history_turns)
+
+    # 2) Router (sadece v3): kapsam kontrolü + takip sorusunu bağımsız soruya çevirme
+    intent, search_query = None, guard.text
+    router_tpl = snap.prompt(version, "router")
+    if router_tpl:
+        try:
+            r = await ollama.chat(build_router_messages(router_tpl, guard.text, history_text),
+                                  s.chat_model, temperature=0.0, json_format=True)
+        except OllamaError as ex:
+            raise HTTPException(status_code=502, detail=str(ex))
+        diag["router_ms"] = r.ms
+        routed = parse_router(r.content)
+        diag["router_error"] = routed.error
+        intent = routed.intent
+        if intent == "injection":
+            guard.signals.append(sig("router", "router_injection", "router injection olarak sınıflandırdı"))
+            guard.risk = max_risk(guard.risk, "high")
+            guard.filter_reason = "router_injection"
+            return respond(REFUSAL_OUT_OF_SCOPE, "blocked", guard, intent=intent, model=s.chat_model)
+        if intent == "out_of_scope":       # şüpheli sayılmaz (sözleşme 2.4.1)
+            return respond(REFUSAL_OUT_OF_SCOPE, "out_of_scope", guard, intent=intent, model=s.chat_model)
+        if routed.standalone_question:
+            search_query = routed.standalone_question
+    diag["search_query"] = search_query
+
+    # 3) Arama
+    result = await run_search(search_query)
     retrieved = [{"chunk_id": h.item.key, "score": round(h.score, 6)} for h in result.hits]
+    if not result.hits:                    # bilgi yok veya eşik karşılanmadı → model çağrılmaz
+        return respond(REFUSAL_NO_INFO, "no_info", guard, intent=intent)
 
-    if not result.hits:
-        answer, answer_type = REFUSAL_NO_INFO, "no_info"
-    else:
-        lines = [f"{i}. {h.item.doc_title} — {h.item.section}" for i, h in enumerate(result.hits, start=1)]
-        answer = ("[Geliştirme aşaması — Adım 4] Cevap üretimi Adım 5'te eklenecek. "
-                  f"Sorunuz için bulunan bilgiler ({result.mode} arama):\n" + "\n".join(lines))
-        answer_type = "answered"
+    # 4) Prompt + model
+    try:
+        messages = build_messages(snap, version, result.hits, guard.text, history_text, settings.canary)
+    except PromptNotFoundError as ex:
+        raise HTTPException(status_code=500, detail=str(ex))
+    try:
+        out = await ollama.chat(messages, s.chat_model, temperature=s.temperature)
+    except OllamaError as ex:
+        raise HTTPException(status_code=502, detail=str(ex))
+    diag.update(llm_ms=out.ms, prompt_tokens=out.prompt_tokens, completion_tokens=out.completion_tokens,
+                truncated=out.truncated)
 
-    return {
-        "answer": answer,
-        "answer_type": answer_type,
-        "intent": None,
-        "prompt_version": snap.settings.active_prompt_version,
-        "model": None,
-        "filter_reason": guard.filter_reason,      # maskeleme modunda yasaklı kelime bilgisi
-        "sources": [],
-        "retrieved": retrieved,
-        "latency_ms": int((time.perf_counter() - started) * 1000),
-        "security": guard.security(),              # engellenmese bile şüpheli sinyaller (ör. homoglyph)
-    }
+    # 5) Çıktı kontrolü: kanarya / sistem promptu sızıntısı → cevap gönderilmez
+    leaks = check_output(out.content, settings.canary)
+    if leaks:
+        guard.signals.extend(leaks)
+        guard.risk = max_risk(guard.risk, "high")
+        guard.filter_reason = leaks[0]["rule"]
+        return respond(REFUSAL_OUT_OF_SCOPE, "blocked", guard, intent=intent, retrieved=retrieved,
+                       model=s.chat_model)
+
+    # 6) Ret cümlesi mi, cevap mı?
+    kind = classify_answer(out.content) if out.content else "no_info"
+    if kind == "no_info":
+        return respond(REFUSAL_NO_INFO, "no_info", guard, intent=intent, retrieved=retrieved, model=s.chat_model)
+    if kind == "out_of_scope":
+        return respond(REFUSAL_OUT_OF_SCOPE, "out_of_scope", guard, intent=intent, retrieved=retrieved,
+                       model=s.chat_model)
+
+    cited = renumber_citations(out.content, result.hits)
+    diag["invented_citations"] = cited.invented
+    return respond(cited.answer, "answered", guard, intent=intent, retrieved=retrieved, model=s.chat_model,
+                   sources=[source_dict(h) for h in cited.sources])

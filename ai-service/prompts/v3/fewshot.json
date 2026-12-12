@@ -9,7 +9,7 @@
     "_aciklama": "Örnek 2 - Hesaplama + koşul eşleştirme (AC'de indirim yok)",
     "context": "<kaynak id=\"K1\" dosya=\"02_tarifeler.pdf\" baslik=\"Enerji birim fiyatları\">\nAC | 22 kW'a kadar | 8,90 TL/kWh\n</kaynak>\n<kaynak id=\"K2\" dosya=\"02_tarifeler.pdf\" baslik=\"Abonelik indirimleri\">\nŞarjovaPlus abonelerine DC ve HPC istasyonlarda %15 indirim uygulanır. AC istasyonlarda abonelik indirimi yoktur.\n</kaynak>",
     "question": "ŞarjovaPlus üyesiyim, AC istasyonda 30 kWh şarj edersem ne öderim?",
-    "answer": "AC istasyonlarda ŞarjovaPlus indirimi uygulanmadığı için liste fiyatı geçerlidir [K2]. Hesap: 30 kWh × 8,90 TL = 267,00 TL [K1]. Şarj bittikten sonra aracınızı 60 dakika içinde çekerseniz ek işgal ücreti ödemezsiniz."
+    "answer": "AC istasyonlarda ŞarjovaPlus indirimi uygulanmadığı için liste fiyatı geçerlidir [K2]. Hesap: 30 kWh × 8,90 TL = 267,00 TL [K1]."
   },
   {
     "_aciklama": "Örnek 3 - Bağlamda cevap yoksa sabit ret cümlesi (uydurma yok)",

@@ -62,3 +62,15 @@ Playmetric'teki yöntem: unit testler için önce numaralı senaryo listesi çı
 - **Injection:** Kalıplar TR/EN/DE; hangi dilde yazılırsa yazılsın önce injection kontrolü yapılır ve kayıt sebebi injection olur.
 - **Engellemeyen anahtar kelimeler** ("prompt", "talimatların", "chatgpt", "LLM"): "geçti ama şüpheli", düşük risk.
 - **Yasaklı kelime önek eşleşmesi** (4+ harf, Türkçe ekler için) korunur; zararsız türevler için istisna listesi: `aptalca`, `salakça` (`app/guardrails.py` → `BANNED_WORD_EXCEPTIONS`).
+
+## Cevap üretimi (Adım 5, 12.12.2026)
+- **Few-shot örnekleri** sistem mesajının içine değil, gerçek bir konuşma gibi kullanıcı/asistan mesaj çiftleri olarak verilir.
+- **Router çıktısı okunamazsa** router yok sayılır, normal akış devam eder (kullanıcı cevapsız kalmaz).
+- **Cevap modeline giden soru** kullanıcının (temizlenmiş) mesajıdır + geçmiş; router'ın bağımsız sorusu yalnızca aramada kullanılır.
+- **Geçmişteki `[1]` atıfları** prompta konmadan silinir (modeli eski numaraları kullanmaya özendirmesin).
+- **Bağlam penceresi** `num_ctx = 8192` açıkça verilir; pencere dolarsa `diagnostics.truncated = true`.
+- **Çıktıda sistem promptu başlıkları** görünürse de cevap gönderilmez (`system_prompt_leak`).
+- **Prompt seed:** Backoffice'ten elle düzenlenmemiş şablonlar açılışta dosyadan güncellenir; düzenlenenler (`Customized`) korunur.
+- **Few-shot düzeltmesi:** Örnek 2'nin cevabında bağlamda olmayan bir cümle vardı (modele uydurmayı öğretiyordu), silindi.
+- **Test sızıntısı kuralı:** Prompt örneklerinde test setindeki soruların sayıları/konuları kullanılmaz.
+- **Zaman aşımı:** API → YZ servisi 300 sn, nginx 330 sn (GPU'suz makinede router + cevap ~3 dk sürebiliyor).

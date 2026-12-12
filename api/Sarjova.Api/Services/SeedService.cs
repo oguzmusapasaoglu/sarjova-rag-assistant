@@ -34,7 +34,7 @@ public sealed class SeedService(
             if (!_opt.Enabled) return;
 
             await SeedSettingsAsync(db, ct);
-            await SeedPromptsAsync(db, ct);
+            await SeedPromptsAsync(db, scope.ServiceProvider.GetRequiredService<ConfigService>(), ct);
             await SeedBannedWordsAsync(db, ct);
             await SeedDocumentsAsync(scope.ServiceProvider, ct);
         }
@@ -57,28 +57,45 @@ public sealed class SeedService(
         logger.LogInformation("Varsayılan ayarlar oluşturuldu");
     }
 
-    private async Task SeedPromptsAsync(MongoContext db, CancellationToken ct)
+    /// <summary>
+    /// Prompt şablonlarını prompts klasöründen yükler. Yeni şablon eklenir; backoffice'ten elle düzenlenmemiş
+    /// (Customized = false) şablonun içeriği dosyadan farklıysa güncellenir. Böylece repodaki prompt iyileştirmeleri
+    /// mevcut veritabanına da ulaşır, ama kullanıcının backoffice'te yaptığı değişiklik ezilmez.
+    /// </summary>
+    private async Task SeedPromptsAsync(MongoContext db, ConfigService configService, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(_opt.PromptsDir) || !Directory.Exists(_opt.PromptsDir)) return;
-        if (await db.Prompts.Find(FilterDefinition<PromptTemplate>.Empty).AnyAsync(ct)) return;
 
-        var templates = new List<PromptTemplate>();
+        var existing = (await db.Prompts.Find(FilterDefinition<PromptTemplate>.Empty).ToListAsync(ct))
+            .ToDictionary(x => (x.Version, x.Name));
+        int added = 0, updated = 0;
         foreach (var file in Directory.EnumerateFiles(_opt.PromptsDir, "*.*", SearchOption.AllDirectories)
                      .Where(f => f.EndsWith(".txt") || f.EndsWith(".json")))
         {
             var relative = Path.GetRelativePath(_opt.PromptsDir, file);
             var dir = Path.GetDirectoryName(relative);
-            templates.Add(new PromptTemplate
+            var version = string.IsNullOrEmpty(dir) ? "shared" : dir;
+            var name = Path.GetFileNameWithoutExtension(file);
+            var content = await File.ReadAllTextAsync(file, ct);
+
+            if (!existing.TryGetValue((version, name), out var current))
             {
-                Version = string.IsNullOrEmpty(dir) ? "shared" : dir,
-                Name = Path.GetFileNameWithoutExtension(file),
-                Content = await File.ReadAllTextAsync(file, ct),
-            });
+                await db.Prompts.InsertOneAsync(new PromptTemplate { Version = version, Name = name, Content = content },
+                    cancellationToken: ct);
+                added++;
+            }
+            else if (!current.Customized && current.Content != content)
+            {
+                await db.Prompts.UpdateOneAsync(x => x.Id == current.Id,
+                    Builders<PromptTemplate>.Update.Set(x => x.Content, content).Set(x => x.UpdatedAt, DateTime.UtcNow),
+                    cancellationToken: ct);
+                updated++;
+            }
         }
-        if (templates.Count > 0)
+        if (added + updated > 0)
         {
-            await db.Prompts.InsertManyAsync(templates, cancellationToken: ct);
-            logger.LogInformation("{Count} prompt şablonu yüklendi", templates.Count);
+            logger.LogInformation("Prompt şablonları: {Added} eklendi, {Updated} dosyadan güncellendi", added, updated);
+            await configService.BumpAsync(ct);
         }
     }
 
