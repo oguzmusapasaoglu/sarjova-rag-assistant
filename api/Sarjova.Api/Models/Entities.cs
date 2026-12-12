@@ -196,4 +196,30 @@ public sealed class ChatMessage : Entity
     public List<SecuritySignal> SecuritySignals { get; set; } = [];
     public ReviewStatus? Review { get; set; }    // backoffice incelemesi: New | Confirmed | FalsePositive
     public DateTime? ReviewedAt { get; set; }
+
+    // Teşhis (YZ servisinin diagnostics alanı): süreler, token, arama sorusu, hesap kontrolü
+    public AnswerDiagnostics? Diagnostics { get; set; }
+}
+
+public sealed class MathCheck
+{
+    public string Expression { get; set; } = "";
+    public double Stated { get; set; }
+    public double Computed { get; set; }
+    public bool Ok { get; set; }
+}
+
+public sealed class AnswerDiagnostics
+{
+    public int? RouterMs { get; set; }
+    public int? LlmMs { get; set; }
+    public int? PromptTokens { get; set; }
+    public int? CompletionTokens { get; set; }
+    public bool Truncated { get; set; }
+    public string? RouterError { get; set; }
+    public List<string> InventedCitations { get; set; } = [];
+    public string? SearchQuery { get; set; }
+    public List<MathCheck> MathChecks { get; set; } = [];
+    /// <summary>Hatalı hesap var mı (sorgu ve rapor kolaylığı için)</summary>
+    public bool MathError { get; set; }
 }

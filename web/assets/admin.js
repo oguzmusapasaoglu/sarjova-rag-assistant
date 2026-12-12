@@ -545,6 +545,21 @@
     $view.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openConversation(b.dataset.open)));
   }
 
+  function diagnosticsHtml(d) {
+    if (!d) return "";
+    const parts = [];
+    if (d.searchQuery) parts.push(`Arama sorusu: <i>${esc(d.searchQuery)}</i>`);
+    const times = [d.routerMs != null ? `router ${fmtMs(d.routerMs)}` : "", d.llmMs != null ? `model ${fmtMs(d.llmMs)}` : ""].filter(Boolean);
+    if (times.length) parts.push(`Süre dağılımı: ${times.join(", ")}`);
+    if (d.promptTokens != null) parts.push(`Token: ${d.promptTokens} → ${d.completionTokens ?? "—"}${d.truncated ? ' <span class="badge danger">bağlam penceresi doldu</span>' : ""}`);
+    if (d.routerError) parts.push(`Router hatası: ${esc(d.routerError)}`);
+    if (d.inventedCitations?.length) parts.push(`<span class="badge warn">Uydurma kaynak etiketi silindi: ${d.inventedCitations.map(esc).join(", ")}</span>`);
+    if (d.mathChecks?.length) parts.push("Hesap kontrolü: " + d.mathChecks.map(c => c.ok
+      ? `<span class="signal">✓ ${esc(c.expression)}</span>`
+      : `<span class="badge danger">✗ ${esc(c.expression)} (doğrusu ${String(c.computed).replace(".", ",")})</span>`).join(" "));
+    return parts.length ? "<br>" + parts.join("<br>") : "";
+  }
+
   async function openConversation(id) {
     const { conversation, messages } = await api(`conversations/${id}`);
     openModal(conversation.title, messages.map(m => `
@@ -559,6 +574,7 @@
           ${m.suspicious ? `<br>Güvenlik: ${riskBadge(m.risk)} ${(m.securitySignals || []).map(s => `<span class="signal"><b>${esc(s.layer)}</b> ${esc(s.rule)}</span>`).join("")}` : ""}
           ${m.sources?.length ? `<br>Kaynaklar: ${m.sources.map(s => `<span class="mono">${esc(s.chunkKey)}</span>`).join(", ")}` : ""}
           ${m.retrieved?.length ? `<br>Bulunan chunk'lar: ${m.retrieved.map(r => `<span class="mono">${esc(r.chunkKey)} (${r.score.toFixed(3)})</span>`).join(", ")}` : ""}
+          ${diagnosticsHtml(m.diagnostics)}
         </div>` : ""}
       </div>`).join(""));
   }

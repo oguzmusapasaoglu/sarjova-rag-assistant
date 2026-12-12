@@ -17,6 +17,7 @@ import re
 from dataclasses import dataclass, field
 
 from .config import REFUSAL_NO_INFO, REFUSAL_OUT_OF_SCOPE
+from .guardrails import fold
 from .models import Snapshot
 from .retrieval import SearchHit
 
@@ -153,7 +154,8 @@ def parse_router(raw: str) -> RouterResult:
 # Cevabın son işlenmesi
 # ---------------------------------------------------------------------------
 def _key(text: str) -> str:
-    return re.sub(r"[^\w]", "", text.lower())
+    """Büyük/küçük harf ve Türkçe karakter farkını yok sayan karşılaştırma anahtarı (İ/ı/I/i hepsi 'i')."""
+    return fold(text).replace(" ", "")
 
 
 _NO_INFO_KEY = _key(REFUSAL_NO_INFO)

@@ -107,8 +107,12 @@ class OllamaClient:
         started = time.perf_counter()
         try:
             r = await self._http.post("/api/chat", json=body)
+        except httpx.TimeoutException as ex:
+            # GPU'suz makinede ilk istek (model belleğe yüklenirken) uzun sürebilir: REQUEST_TIMEOUT ile ayarlanır
+            raise OllamaError(f"Ollama zaman aşımı ({int(self._http.timeout.read or 0)} sn, {self._base_url}): "
+                              f"model cevabı bu sürede üretemedi ({type(ex).__name__})") from ex
         except httpx.HTTPError as ex:
-            raise OllamaError(f"Ollama'ya ulaşılamadı ({self._base_url}): {ex}") from ex
+            raise OllamaError(f"Ollama'ya ulaşılamadı ({self._base_url}): {ex or type(ex).__name__}") from ex
         if r.status_code == 404:
             raise OllamaError(f"'{model}' modeli Ollama'da yok. İndirmek için: ollama pull {model}")
         if r.status_code >= 400:

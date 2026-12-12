@@ -20,6 +20,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from .api_client import ApiClient
+from .arithmetic import check_arithmetic
 from .cache import CacheManager
 from .config import REFUSAL_NO_INFO, REFUSAL_OUT_OF_SCOPE, TEST_DATA_NOTICE, settings
 from .guardrails import GuardResult, check_input, check_output, max_risk, sig
@@ -239,7 +240,8 @@ async def chat(req: ChatRequest):
     s = snap.settings
     version = s.active_prompt_version
     diag: dict = {"router_ms": None, "llm_ms": None, "prompt_tokens": None, "completion_tokens": None,
-                  "truncated": False, "router_error": None, "invented_citations": [], "search_query": None}
+                  "truncated": False, "router_error": None, "invented_citations": [], "search_query": None,
+                  "math_checks": []}
 
     def respond(answer: str, answer_type: str, guard: GuardResult, intent: str | None = None,
                 sources: list | None = None, retrieved: list | None = None, model: str | None = None) -> dict:
@@ -325,5 +327,6 @@ async def chat(req: ChatRequest):
 
     cited = renumber_citations(out.content, result.hits)
     diag["invented_citations"] = cited.invented
+    diag["math_checks"] = check_arithmetic(cited.answer)     # cevaba dokunmaz, sadece ölçer
     return respond(cited.answer, "answered", guard, intent=intent, retrieved=retrieved, model=s.chat_model,
                    sources=[source_dict(h) for h in cited.sources])

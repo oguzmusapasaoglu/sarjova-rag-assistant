@@ -66,6 +66,23 @@ public sealed record AiSecurity(
     [property: JsonPropertyName("risk")] string? Risk,
     [property: JsonPropertyName("signals")] List<AiSecuritySignal>? Signals);
 
+public sealed record AiMathCheck(
+    [property: JsonPropertyName("expression")] string Expression,
+    [property: JsonPropertyName("stated")] double Stated,
+    [property: JsonPropertyName("computed")] double Computed,
+    [property: JsonPropertyName("ok")] bool Ok);
+
+public sealed record AiDiagnostics(
+    [property: JsonPropertyName("router_ms")] int? RouterMs,
+    [property: JsonPropertyName("llm_ms")] int? LlmMs,
+    [property: JsonPropertyName("prompt_tokens")] int? PromptTokens,
+    [property: JsonPropertyName("completion_tokens")] int? CompletionTokens,
+    [property: JsonPropertyName("truncated")] bool Truncated,
+    [property: JsonPropertyName("router_error")] string? RouterError,
+    [property: JsonPropertyName("invented_citations")] List<string>? InventedCitations,
+    [property: JsonPropertyName("search_query")] string? SearchQuery,
+    [property: JsonPropertyName("math_checks")] List<AiMathCheck>? MathChecks);
+
 public sealed record AiChatResponse(
     [property: JsonPropertyName("answer")] string Answer,
     [property: JsonPropertyName("answer_type")] string AnswerType,
@@ -76,7 +93,8 @@ public sealed record AiChatResponse(
     [property: JsonPropertyName("sources")] List<AiSource>? Sources,
     [property: JsonPropertyName("retrieved")] List<AiRetrieved>? Retrieved,
     [property: JsonPropertyName("latency_ms")] int? LatencyMs,
-    [property: JsonPropertyName("security")] AiSecurity? Security = null);
+    [property: JsonPropertyName("security")] AiSecurity? Security = null,
+    [property: JsonPropertyName("diagnostics")] AiDiagnostics? Diagnostics = null);
 
 public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> options, ILogger<AiServiceClient> logger)
 {

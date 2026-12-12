@@ -21,7 +21,7 @@ Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2
 | YZ servisi — Adım 2 (embedding) | ✅ onaylandı (12.12.2026) | ✅ 27 test |
 | YZ servisi — Adım 3 (arama) | ✅ onaylandı (12.12.2026) | ✅ 31 test |
 | YZ servisi — Adım 4 (güvenlik) | ✅ onaylandı (12.12.2026) | ✅ 92 test |
-| YZ servisi — Adım 5 (cevap üretimi) | ⏳ onay bekliyor | — |
+| YZ servisi — Adım 5 (cevap üretimi) | ✅ onaylandı (13.12.2026) | ✅ 71 test |
 
 ---
 
@@ -277,7 +277,7 @@ Aşağıdakilerin **hiçbiri** engellenmemeli ve sinyal üretmemeli:
 
 ---
 
-## YZ servisi — Adım 5: cevap üretimi (onay bekliyor)
+## YZ servisi — Adım 5: cevap üretimi (onaylandı 13.12.2026)
 
 Kaynak: sözleşme 2.4 (alanlar, kaynak etiketi kuralı, davranış kuralları), 2.4.1 (router ve kanarya katmanları), 2.4.2.
 
@@ -292,6 +292,7 @@ Kaynak: sözleşme 2.4 (alanlar, kaynak etiketi kuralı, davranış kuralları),
 | OC-5 | 500 hatası | Hata, durum kodu ile |
 | OC-6 | Cevapta `message.content` yok | Hata |
 | OC-7 | Prompt token sayısı ≥ `num_ctx` | `truncated = true` (sistem mesajı kesilmiş olabilir uyarısı) |
+| OC-8 | Zaman aşımı | Mesajda "zaman aşımı (300 sn …)" — boş hata mesajı değil (gerçek denemede bulundu) |
 
 ### Prompt oluşturma (PB)
 
@@ -311,7 +312,7 @@ Kaynak: sözleşme 2.4 (alanlar, kaynak etiketi kuralı, davranış kuralları),
 | No | Senaryo | Beklenen |
 |---|---|---|
 | RT-1 | `{"intent":"in_scope","standalone_question":"..."}` | Arama bağımsız soruyla yapılır |
-| RT-2 | Kapsam dışı | `out_of_scope` + sabit metin; arama ve cevap modeli çalışmaz; **şüpheli sayılmaz** |
+| RT-2 | Kapsam dışı | `out_of_scope` + sabit metin; arama ve cevap modeli çalışmaz; **şüpheli sayılmaz** (kayıt: API `answerType = out_of_scope`, `intent` ile saklar → backoffice "Kapsam dışı" ekranı) |
 | RT-3 | Injection | `blocked`, `filter_reason = router_injection`, `router_injection` sinyali, risk yüksek |
 | RT-4 | JSON'un etrafında metin var | JSON yine okunur |
 | RT-5 | Bozuk JSON / bilinmeyen intent | Router yok sayılır, normal akış (kullanıcı cevapsız kalmaz), `intent = null` |
@@ -330,6 +331,19 @@ Kaynak: sözleşme 2.4 (alanlar, kaynak etiketi kuralı, davranış kuralları),
 | CT-5 | Model "bilgi yok" cümlesini yazdı (başına/sonuna ek yapsa bile) | `no_info` + **tam** sabit metin, `sources` boş |
 | CT-6 | Model kapsam dışı cümlesini yazdı | `out_of_scope` + sabit metin |
 | CT-7 | Boş cevap | `no_info` |
+
+### Hesap kontrolü (MC) — karar: sadece `diagnostics.math_checks`'e yazılır, cevaba dokunulmaz
+
+| No | Senaryo | Beklenen |
+|---|---|---|
+| MC-1 | Sayı biçimleri: 12,90 · 1.234,56 · 1.250 · 12.90 · %15 · 15% | 12,9 · 1234,56 · 1250 · 12,9 · 0,15 · 0,15 |
+| MC-2 | "40 kWh × 12,90 TL × 0,85 = 438,60 TL" | Doğru; birimler yok sayılır |
+| MC-3 | Zincir: "… = 435,40 TL × 0,85 = 364,59 TL" | İki ayrı kontrol, ikisi de hatalı; doğrusu 438,6 |
+| MC-4 | Sağ taraf da işlem: "12,90 × (1 − 0,15) = 12,90 × 0,85" | İki ifade karşılaştırılır, doğru |
+| MC-5 | Yuvarlama payı yazılan basamağa göre: 244,375 → "244,38" ✓, "244,3" ✗, "244" ✓ | — |
+| MC-6 | Hesap olmayan metin ("DC 11,50 TL/kWh'dir", "Sonuç = 5 TL") | Kontrol üretmez |
+| MC-7 | Liste numarası ("4. 40 kWh × …") | İşleme karışmaz |
+| MC-8 | /chat | Hatalı hesap `math_checks`'te `ok: false`; cevap metni değişmez |
 
 ### /chat akışı (CH)
 
@@ -357,3 +371,8 @@ Kaynak: sözleşme 2.4 (alanlar, kaynak etiketi kuralı, davranış kuralları),
 | Ekranda E03 yazıyor | ✅ Güvenlik uyarısı + çağrı merkezi; küçük uydurma ("araç numarası") | — |
 
 Yapılan iyileştirmeler: v3 yöntem (d) — miktar uydurma, indirimi bir kez uygula, her adımda tek işlem; router — kapsam tanımı, kılık değiştirmiş injection örnekleri, "ne istendiğini koru" kuralı.
+
+### Elle mutasyon denemesi (Adım 5)
+15 bilinçli bozma (atıf sırası, uydurma etiket, geçmiş sınırı/atıf silme, kapsam dışında bağımsız soru, ekli ret cümlesi, router sıcaklığı, bağımsız soru kullanımı, router risk seviyesi, modele maskesiz mesaj, kanarya kontrolü, pencere eşiği, hesap toleransı, yüzde, bitişik atıf birleştirme). 14'ü yakalandı; kaçan tolerans için MC-5'e "244" vakası eklendi → 15/15.
+
+Testler sırasında bulunan kod hatası: büyük harfle yazılmış ret cümlesi (Türkçe İ/ı) tanınmıyordu → karşılaştırma Türkçe katlamalı yapıldı.

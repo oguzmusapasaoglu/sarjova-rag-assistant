@@ -26,7 +26,8 @@ class Settings:
 
     # Ollama (embedding ve cevap üretimi)
     ollama_url: str = os.getenv("OLLAMA_URL", "http://localhost:11434")
-    request_timeout: float = float(os.getenv("REQUEST_TIMEOUT", "180"))
+    # Tek bir Ollama isteğinin süre sınırı. GPU'suz makinede ilk cevap (model yükleme + ~2.000 token prompt) 3 dk'yı aşabiliyor.
+    request_timeout: float = float(os.getenv("REQUEST_TIMEOUT", "300"))
     # Embedding modeli: normalde backoffice ayarından (snapshot) gelir. Önbellek henüz yüklenmemişse
     # (ör. ilk açılışta /ingest çağrılırsa) bu varsayılan kullanılır. docker-compose EMBED_MODEL'i geçirir.
     embed_model: str = os.getenv("EMBED_MODEL", "bge-m3")

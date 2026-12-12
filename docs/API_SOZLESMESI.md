@@ -136,7 +136,7 @@ Engellenen bir injection denemesi için örnek:
 | `filter_reason` | Engellemenin ana sebebi `kural:detay` biçiminde: `injection_pattern:<kural>`, `unsupported_language:<dil>`, `banned_word:<kelime>`, `router_injection`, `canary_leak`, `system_prompt_leak`. Maskeleme modunda da yasaklı kelime için doldurulur. Diğer durumlarda `null` |
 | `sources` | Cevapta **gerçekten atıf yapılan** chunk'lar, atıf numarası sırasıyla |
 | `retrieved` | Aramada bulunan ve modele bağlam olarak verilen tüm chunk'lar, skora göre sıralı (değerlendirme ve backoffice için) |
-| `diagnostics` | (Ek, isteğe bağlı) Değerlendirme ve teşhis için: `router_ms`, `llm_ms`, `prompt_tokens`, `completion_tokens`, `truncated` (prompt bağlam penceresini doldurdu mu), `router_error`, `invented_citations` (silinen uydurma etiketler), `search_query` (aramada kullanılan soru). API bu alanı kullanmak zorunda değildir. |
+| `diagnostics` | (Ek, isteğe bağlı) Değerlendirme ve teşhis için: `router_ms`, `llm_ms`, `prompt_tokens`, `completion_tokens`, `truncated` (prompt bağlam penceresini doldurdu mu), `router_error`, `invented_citations` (silinen uydurma etiketler), `search_query` (aramada kullanılan soru), `math_checks` (cevaptaki hesapların kontrolü: `[{expression, stated, computed, ok}]` — cevaba dokunulmaz). API bu alanı mesajla birlikte saklar. |
 | `security` | Kullanıcı mesajının güvenlik analizi (bkz. 2.4.1). **Engellenmese bile** şüpheli bulunan her sinyal burada döner; API bunları backoffice'teki "Şüpheli mesajlar" ekranında listeler. |
 
 **Kaynak etiketi kuralı:** Prompt içinde chunk'lar `K1, K2, …` olarak verilir ve model `[K1]` biçiminde atıf yapar. YZ servisi cevabı döndürmeden önce:

@@ -73,4 +73,6 @@ Playmetric'teki yöntem: unit testler için önce numaralı senaryo listesi çı
 - **Prompt seed:** Backoffice'ten elle düzenlenmemiş şablonlar açılışta dosyadan güncellenir; düzenlenenler (`Customized`) korunur.
 - **Few-shot düzeltmesi:** Örnek 2'nin cevabında bağlamda olmayan bir cümle vardı (modele uydurmayı öğretiyordu), silindi.
 - **Test sızıntısı kuralı:** Prompt örneklerinde test setindeki soruların sayıları/konuları kullanılmaz.
-- **Zaman aşımı:** API → YZ servisi 300 sn, nginx 330 sn (GPU'suz makinede router + cevap ~3 dk sürebiliyor).
+- **Zaman aşımı:** Ollama isteği başına 300 sn, API → YZ servisi 600 sn, nginx 630 sn. GPU'suz makinede ilk cevap (model yükleme dahil) 3 dk'yı aştı; GPU'da birkaç saniye.
+- **Router "kapsam dışı" derse kapsam dışıdır** (13.12.2026): ikinci bir kontrol yapılmaz; cevap `out_of_scope` olarak kaydedilir ve backoffice "Kapsam dışı" ekranında görünür. Yanlış sınıflandırmalar değerlendirmede ölçülür.
+- **Hesap kontrolü** (13.12.2026): Cevaptaki "a × b = c" işlemleri Python ile yeniden hesaplanır; sonuç yalnızca `diagnostics.math_checks`'e yazılır, cevap değiştirilmez. API bunu saklar (`Diagnostics.MathError`), backoffice konuşma detayında ✗ ile gösterir.
