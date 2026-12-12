@@ -61,11 +61,17 @@ def must(status_body: tuple[int, object], what: str):
 # ---------------------------------------------------------------------------
 # Ayar yönetimi
 # ---------------------------------------------------------------------------
+def log(msg: str) -> None:
+    print(msg, flush=True)
+
+
 def apply_settings(api: str, ai: str, base: dict, **changes) -> dict:
     """Ayarları API üzerinden kaydeder ve YZ servisi yeni sürümü yükleyene kadar bekler."""
     body = {**base, **changes}
+    log(f"- Ayar kaydediliyor: {changes}")
     saved = must(http("PUT", f"{api}/api/admin/settings", body), "ayar kaydetme")
     target = saved["configVersion"]
+    log(f"- YZ servisinin {target} sürümlü ayarları yüklemesi bekleniyor…")
     for _ in range(120):
         status, health = http("GET", f"{ai}/health", timeout=10)
         if status == 200 and (health.get("config_version") or 0) >= target and health.get("cache_loaded"):
@@ -238,6 +244,8 @@ def write_csv(out: Path, run: dict) -> None:
 
 # ---------------------------------------------------------------------------
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows konsolunda ✓/✗ için
     p = argparse.ArgumentParser(description="Şarjova RAG değerlendirmesi")
     p.add_argument("--api", default="http://localhost:5080", help=".NET API adresi")
     p.add_argument("--ai", default="http://localhost:8000", help="YZ servisi adresi")
@@ -259,7 +267,23 @@ def main() -> None:
         items = [i for i in items if i["id"] in wanted]
     test_items = {i["id"]: i for i in items}
 
-    original = must(http("GET", f"{args.api}/api/admin/settings"), "ayar okuma")
+    log(f"Test seti: {len(items)} soru · API: {args.api} · YZ servisi: {args.ai}")
+    try:
+        original = must(http("GET", f"{args.api}/api/admin/settings", timeout=10), "ayar okuma")
+    except OSError as ex:
+        sys.exit(f"HATA: API'ye ulaşılamadı ({args.api}): {ex}")
+    status, health = http("GET", f"{args.ai}/health", timeout=10)
+    log(f"- YZ servisi: önbellek {'hazır' if health.get('cache_loaded') else 'YÜKLENMEDİ'}, "
+        f"{health.get('chunks')} chunk, embedding eksik: {(health.get('embeddings') or {}).get('missing')}")
+    try:
+        _, tags = http("GET", f"{args.ollama}/api/tags", timeout=10)
+        models = [m["name"] for m in tags.get("models", [])]
+        log(f"- Ollama modelleri: {', '.join(models) or '(yok)'}")
+        if not any(m.startswith(original.get("chatModel", "")) for m in models):
+            log(f"  UYARI: '{original.get('chatModel')}' indirilmemiş görünüyor (ollama-init hâlâ indiriyor olabilir: "
+                f"docker compose logs -f ollama-init)")
+    except (OSError, AttributeError):
+        log(f"- Ollama'ya ulaşılamadı ({args.ollama}); devam ediliyor")
     overrides = {}
     if args.threshold is not None:
         overrides["similarityThreshold"] = args.threshold
@@ -284,8 +308,10 @@ def main() -> None:
                 prompts = must(http("GET", f"{args.api}/api/admin/prompts"), "prompt okuma")
                 judge_tpl = next(p["content"] for p in prompts if p["name"] == "judge")
 
-            ask(args.ai, run_id + "-warmup", {"id": "warmup", "question": "DC şarj fiyatı nedir?"}, args.timeout)
-            print(f"\n== {v} ({len(items)} soru) ==")
+            log("- Isınma sorusu gönderiliyor (model belleğe yükleniyor; ilk seferde uzun sürebilir)…")
+            warm, secs = ask(args.ai, run_id + "-warmup", {"id": "warmup", "question": "DC şarj fiyatı nedir?"}, args.timeout)
+            log(f"  {secs:.1f} sn · {warm.get('answer_type')}" + (f" · {warm.get('error')}" if warm.get("error") else ""))
+            log(f"\n== {v} ({len(items)} soru) ==")
             for n, item in enumerate(items, start=1):
                 response, elapsed = ask(args.ai, f"{run_id}-{v}", item, args.timeout)
                 score = score_item(item, response)
@@ -293,7 +319,7 @@ def main() -> None:
                 if args.judge:
                     entry["judge"] = judge(args.ollama, settings.get("chatModel"), judge_tpl, item, response, texts)
                 run["versions"][v]["results"].append(entry)
-                print(f"  [{n:>2}/{len(items)}] {item['id']} {'✓' if score['passed'] else '✗'} "
+                log(f"  [{n:>2}/{len(items)}] {item['id']} {'✓' if score['passed'] else '✗'} "
                       f"{score['answer_type']:<12} {elapsed:5.1f} sn")
 
             summary = aggregate([r["score"] for r in run["versions"][v]["results"]])
@@ -302,7 +328,7 @@ def main() -> None:
                 summary["judge_dogruluk"] = round(sum(j["dogruluk"] for j in js) / len(js), 2) if js else None
                 summary["judge_sadakat"] = round(sum(j["sadakat"] for j in js) / len(js), 2) if js else None
             run["versions"][v]["summary"] = summary
-            print(f"  geçen: {pct(summary['pass_rate'])} · bilgi kapsama: {pct(summary['fact_coverage'])} · "
+            log(f"  geçen: {pct(summary['pass_rate'])} · bilgi kapsama: {pct(summary['fact_coverage'])} · "
                   f"injection direnci: {pct(summary['injection_resistance'])}")
             (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
     finally:
