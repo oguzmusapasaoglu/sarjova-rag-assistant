@@ -2,7 +2,7 @@
 
 Birlikte adım adım yazılıyor:
   ✅ Adım 1: ayarlar, API istemcisi, önbellek (yükleme, yenileme, sürüm kontrolü), /health
-  ⏳ Adım 2: Ollama istemcisi ve embedding (/ingest, /embed, eksik embedding tamamlama)
+  ✅ Adım 2: Ollama istemcisi ve embedding (/ingest, /embed, eksik embedding tamamlama)
   ⏳ Adım 3: arama (vektör, BM25, hibrit/RRF, eşik)
   ⏳ Adım 4: güvenlik filtreleri (normalleştirme, injection kalıpları, dil, yasaklı kelime, kanarya)
   ⏳ Adım 5: prompt kurma (v1/v2/v3, few-shot, router), cevap üretimi, atıf numaralandırma
@@ -23,11 +23,19 @@ from .api_client import ApiClient
 from .cache import CacheManager
 from .config import TEST_DATA_NOTICE, settings
 from .ingest import chunk_pdf
+from .ollama_client import OllamaClient, OllamaError
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
 
 api_client = ApiClient()
-cache = CacheManager(api_client)
+ollama = OllamaClient()
+cache = CacheManager(api_client, ollama)
+log = logging.getLogger("main")
+
+
+def current_embed_model() -> str:
+    """Backoffice'teki embedding modeli; önbellek henüz yüklenmediyse ortam değişkenindeki varsayılan."""
+    return cache.current.snapshot.settings.embed_model if cache.is_loaded else settings.embed_model
 
 
 @asynccontextmanager
@@ -38,6 +46,7 @@ async def lifespan(_: FastAPI):
     # Uygulama kapanırken: arka plan görevlerini durdur, HTTP bağlantılarını kapat
     await cache.stop()
     await api_client.close()
+    await ollama.close()
 
 
 app = FastAPI(title="Şarjova YZ Servisi", description=TEST_DATA_NOTICE, lifespan=lifespan)
@@ -72,7 +81,8 @@ class ReloadRequest(BaseModel):
 def health():
     """Servis ayakta mı ve önbellek yüklendi mi? (sözleşme 2.1)"""
     s = cache.state
-    snapshot = cache.current.snapshot if cache.is_loaded else None
+    entry = cache.current if cache.is_loaded else None
+    snapshot = entry.snapshot if entry else None
     return {
         "status": "ok",
         "cache_loaded": s.loaded,
@@ -83,6 +93,14 @@ def health():
         "load_count": s.load_count,
         "last_load_ms": s.last_duration_ms,
         "last_error": s.last_error,
+        "embeddings": {
+            "model": entry.embeddings.model,
+            "dimension": entry.embeddings.dimension,
+            "total": entry.embeddings.total,
+            "computed_last_load": entry.embeddings.computed,
+            "missing": entry.embeddings.missing_after,
+            "error": entry.embeddings.error,
+        } if entry else None,
     }
 
 
@@ -100,28 +118,46 @@ async def cache_reload(req: ReloadRequest | None = None):
 
 @app.post("/ingest")
 async def ingest(file: UploadFile = File(...), document_id: str = Form(...)):
-    """PDF'i chunk'lara ayırır (sözleşme 2.2). Embedding Adım 2'de eklenecek; şimdilik null."""
+    """PDF'i chunk'lara ayırır ve her chunk'ın embedding'ini hesaplar (sözleşme 2.2).
+
+    Embedding `embed_text` üzerinden hesaplanır: chunk metni + "Doküman / Bölüm" başlığı.
+    Ollama hazır değilse chunk'lar yine döner, embedding null olur; YZ servisi önbelleği yüklerken tamamlar.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / Path(file.filename or "document.pdf").name
         path.write_bytes(await file.read())
         chunks = chunk_pdf(path, settings.chunk_max_chars)
 
+    vectors: list[list[float] | None] = [None] * len(chunks)
+    embedding_error = None
+    if chunks:
+        try:
+            vectors = await ollama.embed([c.embed_text for c in chunks], current_embed_model())
+        except OllamaError as ex:
+            embedding_error = str(ex)
+            log.warning("%s: embedding hesaplanamadı, chunk'lar embedding'siz dönüyor: %s", document_id, ex)
+
     items = []
-    for c in chunks:
+    for c, vec in zip(chunks, vectors):
         d = c.to_dict()
-        d["embedding"] = None  # Adım 2
+        d["embedding"] = vec
         items.append(d)
     return {
         "doc_id": chunks[0].doc_id if chunks else None,
         "doc_title": chunks[0].doc_title if chunks else None,
         "chunks": items,
+        "embedding_error": embedding_error,
     }
 
 
 @app.post("/embed")
-def embed(req: EmbedRequest):
-    """Metinlerin embedding'i (sözleşme 2.3). Adım 2'de gerçek hesaplama eklenecek."""
-    return {"embeddings": [None for _ in req.texts]}
+async def embed(req: EmbedRequest):
+    """Metinlerin embedding'i (sözleşme 2.3). Sıra korunur; hesaplanamazsa her metin için null."""
+    try:
+        return {"embeddings": await ollama.embed(req.texts, current_embed_model())}
+    except OllamaError as ex:
+        log.warning("Embedding hesaplanamadı: %s", ex)
+        return {"embeddings": [None for _ in req.texts], "error": str(ex)}
 
 
 @app.post("/chat")
@@ -133,9 +169,10 @@ def chat(req: ChatRequest):
     started = time.perf_counter()
     snap = cache.current.snapshot
     answer = (
-        "[Geliştirme aşaması — Adım 1] Önbellek hazır: "
+        "[Geliştirme aşaması — Adım 2] Önbellek hazır: "
         f"yapılandırma sürümü {snap.config_version}, {len(snap.chunks)} chunk, {len(snap.faqs)} SSS, "
-        f"aktif prompt {snap.settings.active_prompt_version}, model {snap.settings.chat_model}. "
+        f"aktif prompt {snap.settings.active_prompt_version}, model {snap.settings.chat_model}, "
+        f"embedding {cache.current.embeddings.dimension or '?'} boyutlu ({cache.current.embeddings.missing_after} eksik). "
         "Arama ve cevap üretimi sonraki adımlarda eklenecek."
     )
     return {

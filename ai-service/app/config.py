@@ -27,6 +27,11 @@ class Settings:
     # Ollama (embedding ve cevap üretimi)
     ollama_url: str = os.getenv("OLLAMA_URL", "http://localhost:11434")
     request_timeout: float = float(os.getenv("REQUEST_TIMEOUT", "180"))
+    # Embedding modeli: normalde backoffice ayarından (snapshot) gelir. Önbellek henüz yüklenmemişse
+    # (ör. ilk açılışta /ingest çağrılırsa) bu varsayılan kullanılır. docker-compose EMBED_MODEL'i geçirir.
+    embed_model: str = os.getenv("EMBED_MODEL", "bge-m3")
+    # Tek istekte Ollama'ya gönderilecek metin sayısı (çok büyük olursa bellek/zaman aşımı riski)
+    embed_batch_size: int = int(os.getenv("EMBED_BATCH_SIZE", "16"))
 
     # PDF chunk'lama
     chunk_max_chars: int = int(os.getenv("CHUNK_MAX_CHARS", "900"))

@@ -49,6 +49,9 @@ PDF yükleme, chunk görüntüleme ve aktif/pasif, manuel SSS, yasaklı kelimele
 ## 6. Repo
 GitHub: `oguzmusapasaoglu/sarjova-rag-assistant`. Değişiklikler ayrı dallarda yapılır ve pull request ile birleştirilir.
 
-## 7. Sonraki adımlar (netleştirilecek)
+## 7. Test yöntemi
+Playmetric'teki yöntem: unit testler için önce numaralı senaryo listesi çıkarılır, Oğuz onaylar, testler sonra yazılır; beklenen değerler koddan değil iş kuralından (sözleşme, kararlar) gelir; test kalitesi mutation testing ile ölçülür (mutmut / Stryker.NET). Son kullanıcı testleri rol bazlı yolculuklardan ve "yaramazlıklardan" üretilir. Ayrıntılar: `docs/TEST_SENARYOLARI.md`.
+
+## 8. Sonraki adımlar (netleştirilecek)
 - API ↔ YZ servisi sözleşmesi (`docs/API_SOZLESMESI.md`) — API ve backoffice bittikten sonra yazılıp onaylanacak
 - Test seti ve metriklerin son hâli

@@ -8,18 +8,23 @@ Veri ne zaman yenilenir?
 Kesintisiz geçiş: Yeni snapshot tamamen hazırlanana kadar eskisi kullanılmaya devam eder, hazır olunca
 tek satırda değiştirilir (atomik). Böylece yenileme sırasında gelen sorular yarım veri görmez.
 
-Not: Embedding tamamlama (Adım 2) ve arama indeksleri (Adım 3) da buradaki "hazırla" aşamasına eklenecek.
+Hazırlama aşaması (_build):
+  - Adım 2: embedding'i eksik chunk/SSS'lerin vektörleri Ollama ile hesaplanır ve API'ye geri yazılır.
+            Ollama hazır değilse (ör. model hâlâ iniyor) eksikler kaydedilir ve periyodik kontrolde tekrar denenir.
+  - Adım 3: arama indeksleri (vektör matrisi, BM25) buraya eklenecek.
 """
 from __future__ import annotations
 
 import asyncio
 import logging
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .api_client import ApiClient
 from .config import settings
 from .models import Snapshot
+from .ollama_client import OllamaClient, OllamaError
 
 log = logging.getLogger("cache")
 
@@ -37,16 +42,38 @@ class CacheState:
 
 
 @dataclass
+class EmbeddingStats:
+    """Önbellek hazırlanırken embedding durumu."""
+
+    model: str | None = None
+    dimension: int | None = None
+    total: int = 0
+    missing_before: int = 0          # API'den embedding'siz gelen kayıt sayısı
+    computed: int = 0                # bu yüklemede Ollama ile hesaplanan
+    saved_to_api: int = 0            # API'ye geri yazılan
+    missing_after: int = 0           # hâlâ embedding'i olmayan (Ollama hazır değilse)
+    error: str | None = None
+
+
+@dataclass
 class CacheEntry:
-    """Bellekte tutulan, kullanıma hazır veri. İleriki adımlarda arama indeksleri de buraya eklenecek."""
+    """Bellekte tutulan, kullanıma hazır veri. Adım 3'te arama indeksleri de buraya eklenecek."""
 
     snapshot: Snapshot
+    embeddings: EmbeddingStats = field(default_factory=EmbeddingStats)
     built_at: float = field(default_factory=time.time)
 
 
 class CacheManager:
-    def __init__(self, api: ApiClient, poll_seconds: int | None = None, retry_seconds: int | None = None):
+    def __init__(
+        self,
+        api: ApiClient,
+        ollama: OllamaClient | None = None,
+        poll_seconds: float | None = None,
+        retry_seconds: float | None = None,
+    ):
         self._api = api
+        self._ollama = ollama
         self._poll_seconds = poll_seconds if poll_seconds is not None else settings.version_poll_seconds
         self._retry_seconds = retry_seconds if retry_seconds is not None else settings.startup_retry_seconds
         self._entry: CacheEntry | None = None
@@ -99,10 +126,11 @@ class CacheManager:
             self.state.load_count += 1
             self.state.last_error = None
             self.state.last_duration_ms = int((time.perf_counter() - started) * 1000)
+            e = entry.embeddings
             log.info(
-                "Önbellek yüklendi (%s): sürüm=%s, chunk=%d, sss=%d, %d ms",
+                "Önbellek yüklendi (%s): sürüm=%s, chunk=%d, sss=%d, embedding: %d hesaplandı, %d eksik, %d ms",
                 reason, snapshot.config_version, len(snapshot.chunks), len(snapshot.faqs),
-                self.state.last_duration_ms,
+                e.computed, e.missing_after, self.state.last_duration_ms,
             )
             return True
 
@@ -115,9 +143,58 @@ class CacheManager:
     # İç işler
     # ------------------------------------------------------------------
     async def _build(self, snapshot: Snapshot) -> CacheEntry:
-        """Snapshot'tan kullanıma hazır önbellek üretir.
-        Adım 2: eksik embedding'leri tamamlama, Adım 3: vektör matrisi ve BM25 indeksi buraya eklenecek."""
-        return CacheEntry(snapshot=snapshot)
+        """Snapshot'tan kullanıma hazır önbellek üretir. Adım 3: vektör matrisi ve BM25 indeksi buraya eklenecek."""
+        stats = await self._fill_missing_embeddings(snapshot)
+        return CacheEntry(snapshot=snapshot, embeddings=stats)
+
+    async def _fill_missing_embeddings(self, snapshot: Snapshot) -> EmbeddingStats:
+        """Embedding'i olmayan chunk ve SSS'lerin vektörlerini hesaplar ve API'ye geri yazar.
+
+        Bir vektör "eksik" sayılır, eğer:
+          - hiç yoksa (null), veya
+          - boyutu diğerlerinden farklıysa (ör. embedding modeli değişmiş ve eski vektörler kalmış).
+        Hata olursa önbellek yine kurulur: eksik vektörlü kayıtlar vektör aramasına girmez ama BM25 ile bulunabilir.
+        """
+        model = snapshot.settings.embed_model
+        items = [("chunk", c) for c in snapshot.chunks] + [("faq", f) for f in snapshot.faqs]
+        stats = EmbeddingStats(model=model, total=len(items))
+
+        dims = Counter(len(o.embedding) for _, o in items if o.embedding)
+        expected_dim = dims.most_common(1)[0][0] if dims else None
+        missing = [(kind, o) for kind, o in items
+                   if not o.embedding or (expected_dim and len(o.embedding) != expected_dim)]
+        stats.missing_before = stats.missing_after = len(missing)
+        stats.dimension = expected_dim
+        if not missing:
+            return stats
+
+        if self._ollama is None:
+            stats.error = "Ollama istemcisi yapılandırılmamış"
+            return stats
+
+        texts = [o.embed_text or _fallback_text(kind, o) for kind, o in missing]
+        try:
+            vectors = await self._ollama.embed(texts, model)
+        except OllamaError as ex:
+            stats.error = str(ex)
+            log.warning("%d kaydın embedding'i hesaplanamadı: %s", len(missing), ex)
+            return stats
+
+        for (_, obj), vec in zip(missing, vectors):
+            obj.embedding = vec
+        stats.computed = len(vectors)
+        stats.missing_after = 0
+        stats.dimension = len(vectors[0]) if vectors else expected_dim
+
+        # Bir sonraki açılışta tekrar hesaplanmasın diye API'ye geri yaz (hata olursa sadece logla)
+        try:
+            stats.saved_to_api = await self._api.post_embeddings(
+                chunks=[{"id": o.id, "embedding": o.embedding} for kind, o in missing if kind == "chunk"],
+                faqs=[{"id": o.id, "embedding": o.embedding} for kind, o in missing if kind == "faq"],
+            )
+        except Exception as ex:  # noqa: BLE001
+            log.warning("Embedding'ler API'ye geri yazılamadı: %s", ex)
+        return stats
 
     async def _initial_load_loop(self) -> None:
         """API ayağa kalkana kadar birkaç saniye arayla dener (docker compose'da servisler aynı anda açılır)."""
@@ -139,7 +216,17 @@ class CacheManager:
                 continue
             if version != self.state.config_version:
                 await self.reload(f"poll:{self.state.config_version}->{version}")
+            elif self.current.embeddings.missing_after > 0:
+                # Sürüm aynı ama eksik embedding var (ör. Ollama açılışta hazır değildi): tekrar dene
+                await self.reload("retry-missing-embeddings")
 
 
 class CacheNotReadyError(RuntimeError):
     pass
+
+
+def _fallback_text(kind: str, obj) -> str:
+    """embed_text boş gelirse kullanılacak metin."""
+    if kind == "faq":
+        return f"Sıkça Sorulan Soru: {obj.question}\nCevap: {obj.answer}"
+    return obj.text
