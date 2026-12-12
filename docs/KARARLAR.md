@@ -55,3 +55,10 @@ Playmetric'teki yöntem: unit testler için önce numaralı senaryo listesi çı
 ## 8. Sonraki adımlar (netleştirilecek)
 - API ↔ YZ servisi sözleşmesi (`docs/API_SOZLESMESI.md`) — API ve backoffice bittikten sonra yazılıp onaylanacak
 - Test seti ve metriklerin son hâli
+
+## Güvenlik filtreleri (Adım 4, 12.12.2026)
+- **Dil tespiti:** py3langid (~3 MB). lingua (292 MB) test vakalarında aynı isabeti verdi ama imajı şişiriyordu.
+- **Dil kuralı:** Sadece Türkçe. Türkçe dışı bir dil **≥ 0,80** olasılıkla tespit edilirse engellenir; 3 kelimeden kısa mesajlara dil kontrolü yapılmaz. **Azerice de engellenir.** Ret metni yalnızca Türkçe.
+- **Injection:** Kalıplar TR/EN/DE; hangi dilde yazılırsa yazılsın önce injection kontrolü yapılır ve kayıt sebebi injection olur.
+- **Engellemeyen anahtar kelimeler** ("prompt", "talimatların", "chatgpt", "LLM"): "geçti ama şüpheli", düşük risk.
+- **Yasaklı kelime önek eşleşmesi** (4+ harf, Türkçe ekler için) korunur; zararsız türevler için istisna listesi: `aptalca`, `salakça` (`app/guardrails.py` → `BANNED_WORD_EXCEPTIONS`).

@@ -190,8 +190,15 @@ def _banned_key(word: str) -> str:
     return fold(word.translate(_LEET)).strip()
 
 
+# Önek eşleşmesine takılan ama hakaret olmayan türevler ("aptalca bir soru olacak ama…").
+# Karşılaştırma katlanmış hâlle yapılır (ç→c, ı→i): yalnızca bu kelimelerin kendisi istisnadır.
+BANNED_WORD_EXCEPTIONS = {"aptalca", "salakca"}
+
+
 def _word_matches(token: str, banned: set[str]) -> str | None:
     """Token yasaklı bir kelime mi? Türkçe ekler için 4+ harfli kelimelerde önek eşleşmesi: aptal → aptalsın."""
+    if token in BANNED_WORD_EXCEPTIONS:
+        return None
     for w in banned:
         if token == w or (len(w) >= 4 and token.startswith(w)):
             return w
