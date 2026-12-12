@@ -1,0 +1,937 @@
+[
+  {
+    "chunk_id": "SJV-KB-01#01",
+    "doc_id": "SJV-KB-01",
+    "source_file": "01_sirket_ve_iletisim.pdf",
+    "doc_title": "Şarjova Şirket Bilgileri ve İletişim",
+    "section": "Şirket hakkında",
+    "page": 1,
+    "text": "Şarjova Enerji Hizmetleri A.Ş., Türkiye genelinde elektrikli araçlar için halka açık şarj istasyonu işleten bir şarj ağı işletmecisidir (ŞAİ). Ağda AC, DC ve yüksek güçlü (HPC) şarj istasyonları bulunur. İstasyonlar Şarjova mobil uygulaması üzerinden bulunur, başlatılır ve ödenir.",
+    "embed_text": "Doküman: Şarjova Şirket Bilgileri ve İletişim (SJV-KB-01)\nBölüm: Şirket hakkında\n\nŞarjova Enerji Hizmetleri A.Ş., Türkiye genelinde elektrikli araçlar için halka açık şarj istasyonu işleten bir şarj ağı işletmecisidir (ŞAİ). Ağda AC, DC ve yüksek güçlü (HPC) şarj istasyonları bulunur. İstasyonlar Şarjova mobil uygulaması üzerinden bulunur, başlatılır ve ödenir.",
+    "char_count": 281,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Müşteri Deneyimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-01#02",
+    "doc_id": "SJV-KB-01",
+    "source_file": "01_sirket_ve_iletisim.pdf",
+    "doc_title": "Şarjova Şirket Bilgileri ve İletişim",
+    "section": "Müşteri hizmetleri",
+    "page": 1,
+    "text": "- Çağrı merkezi: 0850 000 86 58 (7 gün 24 saat açıktır).\n- E-posta: destek@sarjova.example (e-postalara en geç 2 iş günü içinde dönüş yapılır).\n- Uygulama içi canlı destek: her gün 08:00–24:00 arasında hizmet verir.\n- Acil durumlar (istasyonda yangın, duman, kablo hasarı, elektrik çarpması riski) için önce 112 aranmalı, ardından çağrı merkezine bilgi verilmelidir.",
+    "embed_text": "Doküman: Şarjova Şirket Bilgileri ve İletişim (SJV-KB-01)\nBölüm: Müşteri hizmetleri\n\n- Çağrı merkezi: 0850 000 86 58 (7 gün 24 saat açıktır).\n- E-posta: destek@sarjova.example (e-postalara en geç 2 iş günü içinde dönüş yapılır).\n- Uygulama içi canlı destek: her gün 08:00–24:00 arasında hizmet verir.\n- Acil durumlar (istasyonda yangın, duman, kablo hasarı, elektrik çarpması riski) için önce 112 aranmalı, ardından çağrı merkezine bilgi verilmelidir.",
+    "char_count": 366,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Müşteri Deneyimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-01#03",
+    "doc_id": "SJV-KB-01",
+    "source_file": "01_sirket_ve_iletisim.pdf",
+    "doc_title": "Şarjova Şirket Bilgileri ve İletişim",
+    "section": "Kurumsal satış",
+    "page": 1,
+    "text": "Filo şarj çözümleri ve kurumsal anlaşmalar için kurumsal@sarjova.example adresine yazılabilir. Kurumsal talepler 5 iş günü içinde yanıtlanır.",
+    "embed_text": "Doküman: Şarjova Şirket Bilgileri ve İletişim (SJV-KB-01)\nBölüm: Kurumsal satış\n\nFilo şarj çözümleri ve kurumsal anlaşmalar için kurumsal@sarjova.example adresine yazılabilir. Kurumsal talepler 5 iş günü içinde yanıtlanır.",
+    "char_count": 141,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Müşteri Deneyimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-02#01",
+    "doc_id": "SJV-KB-02",
+    "source_file": "02_tarifeler.pdf",
+    "doc_title": "Şarj Tarifeleri",
+    "section": "Genel",
+    "page": 1,
+    "text": "Tüm fiyatlara KDV dahildir. Ücretlendirme, araca aktarılan enerji (kWh) üzerinden yapılır; şarj başlatma ücreti alınmaz.",
+    "embed_text": "Doküman: Şarj Tarifeleri (SJV-KB-02)\nBölüm: Genel\n\nTüm fiyatlara KDV dahildir. Ücretlendirme, araca aktarılan enerji (kWh) üzerinden yapılır; şarj başlatma ücreti alınmaz.",
+    "char_count": 120,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Fiyatlandırma",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-02#02",
+    "doc_id": "SJV-KB-02",
+    "source_file": "02_tarifeler.pdf",
+    "doc_title": "Şarj Tarifeleri",
+    "section": "Enerji birim fiyatları",
+    "page": 1,
+    "text": "- İstasyon tipi: AC; Güç aralığı: 22 kW'a kadar; Birim fiyat: 8,90 TL/kWh\n- İstasyon tipi: DC; Güç aralığı: 50–120 kW; Birim fiyat: 11,50 TL/kWh\n- İstasyon tipi: HPC (yüksek güçlü DC); Güç aralığı: 150 kW ve üzeri; Birim fiyat: 12,90 TL/kWh",
+    "embed_text": "Doküman: Şarj Tarifeleri (SJV-KB-02)\nBölüm: Enerji birim fiyatları\n\n- İstasyon tipi: AC; Güç aralığı: 22 kW'a kadar; Birim fiyat: 8,90 TL/kWh\n- İstasyon tipi: DC; Güç aralığı: 50–120 kW; Birim fiyat: 11,50 TL/kWh\n- İstasyon tipi: HPC (yüksek güçlü DC); Güç aralığı: 150 kW ve üzeri; Birim fiyat: 12,90 TL/kWh",
+    "char_count": 240,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Fiyatlandırma",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-02#03",
+    "doc_id": "SJV-KB-02",
+    "source_file": "02_tarifeler.pdf",
+    "doc_title": "Şarj Tarifeleri",
+    "section": "İşgal (bekleme) ücreti",
+    "page": 1,
+    "text": "Şarj tamamlandıktan sonra araç istasyondan ayrılmazsa işgal ücreti uygulanır:\n- DC ve HPC istasyonlarda: şarj bittikten 15 dakika sonra başlar, dakikası 3 TL'dir.\n- AC istasyonlarda: şarj bittikten 60 dakika sonra başlar, dakikası 1 TL'dir.\n- İşgal ücreti, aynı oturumun faturasına eklenir.",
+    "embed_text": "Doküman: Şarj Tarifeleri (SJV-KB-02)\nBölüm: İşgal (bekleme) ücreti\n\nŞarj tamamlandıktan sonra araç istasyondan ayrılmazsa işgal ücreti uygulanır:\n- DC ve HPC istasyonlarda: şarj bittikten 15 dakika sonra başlar, dakikası 3 TL'dir.\n- AC istasyonlarda: şarj bittikten 60 dakika sonra başlar, dakikası 1 TL'dir.\n- İşgal ücreti, aynı oturumun faturasına eklenir.",
+    "char_count": 290,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Fiyatlandırma",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-02#04",
+    "doc_id": "SJV-KB-02",
+    "source_file": "02_tarifeler.pdf",
+    "doc_title": "Şarj Tarifeleri",
+    "section": "Tarife değişiklikleri",
+    "page": 1,
+    "text": "Tarife değişiklikleri yürürlüğe girmeden en az 7 gün önce uygulama bildirimi ve e-posta ile duyurulur. Başlamış bir şarj oturumu, başladığı andaki tarife ile ücretlendirilir.",
+    "embed_text": "Doküman: Şarj Tarifeleri (SJV-KB-02)\nBölüm: Tarife değişiklikleri\n\nTarife değişiklikleri yürürlüğe girmeden en az 7 gün önce uygulama bildirimi ve e-posta ile duyurulur. Başlamış bir şarj oturumu, başladığı andaki tarife ile ücretlendirilir.",
+    "char_count": 174,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Fiyatlandırma",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-02#05",
+    "doc_id": "SJV-KB-02",
+    "source_file": "02_tarifeler.pdf",
+    "doc_title": "Şarj Tarifeleri",
+    "section": "Abonelik indirimleri",
+    "page": 1,
+    "text": "ŞarjovaPlus abonelerine DC ve HPC istasyonlarda %15 indirim uygulanır. AC istasyonlarda abonelik indirimi yoktur. Ayrıntılar için \"Üyelik ve Abonelik\" dokümanına bakınız.",
+    "embed_text": "Doküman: Şarj Tarifeleri (SJV-KB-02)\nBölüm: Abonelik indirimleri\n\nŞarjovaPlus abonelerine DC ve HPC istasyonlarda %15 indirim uygulanır. AC istasyonlarda abonelik indirimi yoktur. Ayrıntılar için \"Üyelik ve Abonelik\" dokümanına bakınız.",
+    "char_count": 170,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Fiyatlandırma",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-03#01",
+    "doc_id": "SJV-KB-03",
+    "source_file": "03_uyelik_ve_abonelik.pdf",
+    "doc_title": "Üyelik ve Abonelik Paketleri",
+    "section": "Standart üyelik",
+    "page": 1,
+    "text": "Uygulamaya kayıt olan herkes ücretsiz Standart üye olur. Standart üyeler tüm istasyonları liste fiyatından kullanabilir ve ücretsiz bir adet RFID kart sipariş edebilir.",
+    "embed_text": "Doküman: Üyelik ve Abonelik Paketleri (SJV-KB-03)\nBölüm: Standart üyelik\n\nUygulamaya kayıt olan herkes ücretsiz Standart üye olur. Standart üyeler tüm istasyonları liste fiyatından kullanabilir ve ücretsiz bir adet RFID kart sipariş edebilir.",
+    "char_count": 168,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-03#02",
+    "doc_id": "SJV-KB-03",
+    "source_file": "03_uyelik_ve_abonelik.pdf",
+    "doc_title": "Üyelik ve Abonelik Paketleri",
+    "section": "ŞarjovaPlus aboneliği",
+    "page": 1,
+    "text": "- Aylık ücret: 149 TL.\n- DC ve HPC istasyonlarda enerji birim fiyatına %15 indirim.\n- İşgal ücretinde ek ayrıcalık: DC ve HPC istasyonlarda standart 15 dakikalık ücretsiz süreye ek olarak 10 dakika daha muafiyet (toplam 25 dakika).\n- İstasyon rezervasyonu yapabilme hakkı (yalnızca ŞarjovaPlus abonelerine açıktır).\n- Abonelik, uygulamada Profil > Abonelik menüsünden başlatılır ve her ay aynı gün otomatik yenilenir.",
+    "embed_text": "Doküman: Üyelik ve Abonelik Paketleri (SJV-KB-03)\nBölüm: ŞarjovaPlus aboneliği\n\n- Aylık ücret: 149 TL.\n- DC ve HPC istasyonlarda enerji birim fiyatına %15 indirim.\n- İşgal ücretinde ek ayrıcalık: DC ve HPC istasyonlarda standart 15 dakikalık ücretsiz süreye ek olarak 10 dakika daha muafiyet (toplam 25 dakika).\n- İstasyon rezervasyonu yapabilme hakkı (yalnızca ŞarjovaPlus abonelerine açıktır).\n- Abonelik, uygulamada Profil > Abonelik menüsünden başlatılır ve her ay aynı gün otomatik yenilenir.",
+    "char_count": 417,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-03#03",
+    "doc_id": "SJV-KB-03",
+    "source_file": "03_uyelik_ve_abonelik.pdf",
+    "doc_title": "Üyelik ve Abonelik Paketleri",
+    "section": "Abonelik iptali",
+    "page": 1,
+    "text": "Abonelik uygulamada Profil > Abonelik > Aboneliği İptal Et adımlarıyla iptal edilir. İptal, içinde bulunulan dönemin sonunda geçerli olur; o döneme kadar ayrıcalıklar kullanılmaya devam eder. Kalan günler için kısmi iade yapılmaz.",
+    "embed_text": "Doküman: Üyelik ve Abonelik Paketleri (SJV-KB-03)\nBölüm: Abonelik iptali\n\nAbonelik uygulamada Profil > Abonelik > Aboneliği İptal Et adımlarıyla iptal edilir. İptal, içinde bulunulan dönemin sonunda geçerli olur; o döneme kadar ayrıcalıklar kullanılmaya devam eder. Kalan günler için kısmi iade yapılmaz.",
+    "char_count": 230,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-03#04",
+    "doc_id": "SJV-KB-03",
+    "source_file": "03_uyelik_ve_abonelik.pdf",
+    "doc_title": "Üyelik ve Abonelik Paketleri",
+    "section": "Cayma hakkı",
+    "page": 1,
+    "text": "İlk kez ŞarjovaPlus'a abone olan kullanıcı, abonelik başladıktan sonraki 14 gün içinde ve bu süre içinde abonelik indirimini hiç kullanmamışsa cayma hakkını kullanarak 149 TL'nin tamamını geri alabilir. Cayma talebi canlı destek veya destek@sarjova.example üzerinden iletilir.",
+    "embed_text": "Doküman: Üyelik ve Abonelik Paketleri (SJV-KB-03)\nBölüm: Cayma hakkı\n\nİlk kez ŞarjovaPlus'a abone olan kullanıcı, abonelik başladıktan sonraki 14 gün içinde ve bu süre içinde abonelik indirimini hiç kullanmamışsa cayma hakkını kullanarak 149 TL'nin tamamını geri alabilir. Cayma talebi canlı destek veya destek@sarjova.example üzerinden iletilir.",
+    "char_count": 276,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-03#05",
+    "doc_id": "SJV-KB-03",
+    "source_file": "03_uyelik_ve_abonelik.pdf",
+    "doc_title": "Üyelik ve Abonelik Paketleri",
+    "section": "Kurumsal filo üyeliği",
+    "page": 1,
+    "text": "Şirket araçları için kurumsal filo hesabı açılabilir. Kurumsal hesaplarda sürücü bazlı RFID kart tanımlanır, harcama limiti belirlenir ve tüm şarjlar ay sonunda tek fatura olarak kesilir. Fiyatlandırma sözleşmeye göre belirlenir.",
+    "embed_text": "Doküman: Üyelik ve Abonelik Paketleri (SJV-KB-03)\nBölüm: Kurumsal filo üyeliği\n\nŞirket araçları için kurumsal filo hesabı açılabilir. Kurumsal hesaplarda sürücü bazlı RFID kart tanımlanır, harcama limiti belirlenir ve tüm şarjlar ay sonunda tek fatura olarak kesilir. Fiyatlandırma sözleşmeye göre belirlenir.",
+    "char_count": 229,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-04#01",
+    "doc_id": "SJV-KB-04",
+    "source_file": "04_odeme_ve_fatura.pdf",
+    "doc_title": "Ödeme ve Faturalandırma",
+    "section": "Kabul edilen ödeme yöntemleri",
+    "page": 1,
+    "text": "- Uygulamaya kayıtlı kredi kartı veya banka kartı (Visa, Mastercard, Troy).\n- Şarjova Cüzdan: uygulama içi ön ödemeli bakiye. Cüzdana en az 100 TL, tek seferde en fazla 5.000 TL yüklenebilir.\n- Nakit ödeme ve istasyonda temassız kart okutma desteklenmez.",
+    "embed_text": "Doküman: Ödeme ve Faturalandırma (SJV-KB-04)\nBölüm: Kabul edilen ödeme yöntemleri\n\n- Uygulamaya kayıtlı kredi kartı veya banka kartı (Visa, Mastercard, Troy).\n- Şarjova Cüzdan: uygulama içi ön ödemeli bakiye. Cüzdana en az 100 TL, tek seferde en fazla 5.000 TL yüklenebilir.\n- Nakit ödeme ve istasyonda temassız kart okutma desteklenmez.",
+    "char_count": 254,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-04#02",
+    "doc_id": "SJV-KB-04",
+    "source_file": "04_odeme_ve_fatura.pdf",
+    "doc_title": "Ödeme ve Faturalandırma",
+    "section": "Provizyon (ön onay) işlemi",
+    "page": 1,
+    "text": "Kartla başlatılan her şarj oturumunda karttan 250 TL tutarında provizyon (bloke) alınır. Şarj bittiğinde yalnızca gerçek tüketim tutarı tahsil edilir ve provizyonun kalanı bankaya bağlı olarak 1–3 iş günü içinde serbest kalır. Şarjova Cüzdan ile yapılan ödemelerde provizyon alınmaz; cüzdan bakiyesinin en az 100 TL olması gerekir.",
+    "embed_text": "Doküman: Ödeme ve Faturalandırma (SJV-KB-04)\nBölüm: Provizyon (ön onay) işlemi\n\nKartla başlatılan her şarj oturumunda karttan 250 TL tutarında provizyon (bloke) alınır. Şarj bittiğinde yalnızca gerçek tüketim tutarı tahsil edilir ve provizyonun kalanı bankaya bağlı olarak 1–3 iş günü içinde serbest kalır. Şarjova Cüzdan ile yapılan ödemelerde provizyon alınmaz; cüzdan bakiyesinin en az 100 TL olması gerekir.",
+    "char_count": 331,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-04#03",
+    "doc_id": "SJV-KB-04",
+    "source_file": "04_odeme_ve_fatura.pdf",
+    "doc_title": "Ödeme ve Faturalandırma",
+    "section": "Fatura",
+    "page": 1,
+    "text": "Her şarj oturumu için e-arşiv fatura düzenlenir ve kayıtlı e-posta adresine gönderilir. Faturalara uygulamada Geçmiş > İşlem Detayı ekranından da ulaşılabilir. Kurumsal hesaplara ay sonunda tek bir toplu e-fatura kesilir.",
+    "embed_text": "Doküman: Ödeme ve Faturalandırma (SJV-KB-04)\nBölüm: Fatura\n\nHer şarj oturumu için e-arşiv fatura düzenlenir ve kayıtlı e-posta adresine gönderilir. Faturalara uygulamada Geçmiş > İşlem Detayı ekranından da ulaşılabilir. Kurumsal hesaplara ay sonunda tek bir toplu e-fatura kesilir.",
+    "char_count": 221,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-04#04",
+    "doc_id": "SJV-KB-04",
+    "source_file": "04_odeme_ve_fatura.pdf",
+    "doc_title": "Ödeme ve Faturalandırma",
+    "section": "Ödeme alınamazsa",
+    "page": 1,
+    "text": "Oturum sonunda kart tahsilatı başarısız olursa borç hesaba kaydedilir ve borç kapatılana kadar yeni şarj başlatılamaz. Borç, Profil > Ödemeler > Borcu Öde menüsünden kapatılır.",
+    "embed_text": "Doküman: Ödeme ve Faturalandırma (SJV-KB-04)\nBölüm: Ödeme alınamazsa\n\nOturum sonunda kart tahsilatı başarısız olursa borç hesaba kaydedilir ve borç kapatılana kadar yeni şarj başlatılamaz. Borç, Profil > Ödemeler > Borcu Öde menüsünden kapatılır.",
+    "char_count": 176,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-05#01",
+    "doc_id": "SJV-KB-05",
+    "source_file": "05_iade_ve_itiraz.pdf",
+    "doc_title": "İade ve Ücret İtirazı",
+    "section": "İtiraz süresi ve yöntemi",
+    "page": 1,
+    "text": "Bir şarj oturumunun ücretine, oturum tarihinden itibaren 30 gün içinde itiraz edilebilir. İtiraz uygulamada Geçmiş > ilgili işlem > İtiraz Et adımlarıyla yapılır. İtiraz formunda itiraz nedeni seçilir ve varsa fotoğraf eklenir.",
+    "embed_text": "Doküman: İade ve Ücret İtirazı (SJV-KB-05)\nBölüm: İtiraz süresi ve yöntemi\n\nBir şarj oturumunun ücretine, oturum tarihinden itibaren 30 gün içinde itiraz edilebilir. İtiraz uygulamada Geçmiş > ilgili işlem > İtiraz Et adımlarıyla yapılır. İtiraz formunda itiraz nedeni seçilir ve varsa fotoğraf eklenir.",
+    "char_count": 227,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-05#02",
+    "doc_id": "SJV-KB-05",
+    "source_file": "05_iade_ve_itiraz.pdf",
+    "doc_title": "İade ve Ücret İtirazı",
+    "section": "Değerlendirme süreci",
+    "page": 1,
+    "text": "İtirazlar en geç 5 iş günü içinde sonuçlandırılır ve sonuç e-posta ile bildirilir. İtiraz haklı bulunursa iade, ödemenin yapıldığı yönteme yapılır:\n- Kredi/banka kartı iadeleri: bankaya bağlı olarak 7–10 iş günü içinde karta yansır.\n- Şarjova Cüzdan iadeleri: anında cüzdan bakiyesine eklenir.",
+    "embed_text": "Doküman: İade ve Ücret İtirazı (SJV-KB-05)\nBölüm: Değerlendirme süreci\n\nİtirazlar en geç 5 iş günü içinde sonuçlandırılır ve sonuç e-posta ile bildirilir. İtiraz haklı bulunursa iade, ödemenin yapıldığı yönteme yapılır:\n- Kredi/banka kartı iadeleri: bankaya bağlı olarak 7–10 iş günü içinde karta yansır.\n- Şarjova Cüzdan iadeleri: anında cüzdan bakiyesine eklenir.",
+    "char_count": 293,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-05#03",
+    "doc_id": "SJV-KB-05",
+    "source_file": "05_iade_ve_itiraz.pdf",
+    "doc_title": "İade ve Ücret İtirazı",
+    "section": "Otomatik iade durumları",
+    "page": 1,
+    "text": "Şarj başlatıldığı halde araca hiç enerji aktarılmadıysa (0 kWh) kullanıcıdan ücret alınmaz ve provizyon otomatik olarak iptal edilir; ayrıca itiraz etmeye gerek yoktur. İstasyon arızası nedeniyle yarıda kalan oturumlarda yalnızca aktarılan enerji ücretlendirilir.",
+    "embed_text": "Doküman: İade ve Ücret İtirazı (SJV-KB-05)\nBölüm: Otomatik iade durumları\n\nŞarj başlatıldığı halde araca hiç enerji aktarılmadıysa (0 kWh) kullanıcıdan ücret alınmaz ve provizyon otomatik olarak iptal edilir; ayrıca itiraz etmeye gerek yoktur. İstasyon arızası nedeniyle yarıda kalan oturumlarda yalnızca aktarılan enerji ücretlendirilir.",
+    "char_count": 263,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-05#04",
+    "doc_id": "SJV-KB-05",
+    "source_file": "05_iade_ve_itiraz.pdf",
+    "doc_title": "İade ve Ücret İtirazı",
+    "section": "İade yapılmayan durumlar",
+    "page": 1,
+    "text": "Kullanıcının aracı istasyonda bırakmasından kaynaklanan işgal ücretleri, istasyon kaynaklı bir arıza kanıtlanmadıkça iade edilmez.",
+    "embed_text": "Doküman: İade ve Ücret İtirazı (SJV-KB-05)\nBölüm: İade yapılmayan durumlar\n\nKullanıcının aracı istasyonda bırakmasından kaynaklanan işgal ücretleri, istasyon kaynaklı bir arıza kanıtlanmadıkça iade edilmez.",
+    "char_count": 130,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Finans",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-06#01",
+    "doc_id": "SJV-KB-06",
+    "source_file": "06_sarj_baslatma.pdf",
+    "doc_title": "Şarj Başlatma ve Durdurma",
+    "section": "Genel",
+    "page": 1,
+    "text": "Şarj başlatmanın üç yolu vardır: istasyondaki QR kodu okutmak, uygulamada haritadan istasyon seçmek veya RFID kartı okutmak.",
+    "embed_text": "Doküman: Şarj Başlatma ve Durdurma (SJV-KB-06)\nBölüm: Genel\n\nŞarj başlatmanın üç yolu vardır: istasyondaki QR kodu okutmak, uygulamada haritadan istasyon seçmek veya RFID kartı okutmak.",
+    "char_count": 124,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-06#02",
+    "doc_id": "SJV-KB-06",
+    "source_file": "06_sarj_baslatma.pdf",
+    "doc_title": "Şarj Başlatma ve Durdurma",
+    "section": "QR kod ile başlatma",
+    "page": 1,
+    "text": "1. Şarj kablosunu önce araca, sonra (soketli istasyonlarda) istasyona takın.\n2. Şarjova uygulamasında \"QR Okut\" butonuna basın ve istasyon ekranındaki veya üzerindeki QR kodu okutun.\n3. Konnektörü seçin, ödeme yöntemini onaylayın ve \"Şarjı Başlat\"a basın.\n4. Şarj, onaydan sonra genellikle 30 saniye içinde başlar.",
+    "embed_text": "Doküman: Şarj Başlatma ve Durdurma (SJV-KB-06)\nBölüm: QR kod ile başlatma\n\n1. Şarj kablosunu önce araca, sonra (soketli istasyonlarda) istasyona takın.\n2. Şarjova uygulamasında \"QR Okut\" butonuna basın ve istasyon ekranındaki veya üzerindeki QR kodu okutun.\n3. Konnektörü seçin, ödeme yöntemini onaylayın ve \"Şarjı Başlat\"a basın.\n4. Şarj, onaydan sonra genellikle 30 saniye içinde başlar.",
+    "char_count": 314,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-06#03",
+    "doc_id": "SJV-KB-06",
+    "source_file": "06_sarj_baslatma.pdf",
+    "doc_title": "Şarj Başlatma ve Durdurma",
+    "section": "RFID kart ile başlatma",
+    "page": 1,
+    "text": "Kablo araca takıldıktan sonra RFID kart istasyondaki kart okuyucuya yaklaştırılır. Kartın hesaba tanımlı olması ve hesapta geçerli bir ödeme yöntemi bulunması gerekir.",
+    "embed_text": "Doküman: Şarj Başlatma ve Durdurma (SJV-KB-06)\nBölüm: RFID kart ile başlatma\n\nKablo araca takıldıktan sonra RFID kart istasyondaki kart okuyucuya yaklaştırılır. Kartın hesaba tanımlı olması ve hesapta geçerli bir ödeme yöntemi bulunması gerekir.",
+    "char_count": 167,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-06#04",
+    "doc_id": "SJV-KB-06",
+    "source_file": "06_sarj_baslatma.pdf",
+    "doc_title": "Şarj Başlatma ve Durdurma",
+    "section": "Şarjı durdurma",
+    "page": 1,
+    "text": "Şarj uygulamadaki \"Şarjı Durdur\" butonuyla, RFID kartı tekrar okutarak veya araç tarafından (araç kilidini açarak) durdurulabilir. Durdurduktan sonra kabloyu önce araçtan, sonra istasyondan çıkarın.",
+    "embed_text": "Doküman: Şarj Başlatma ve Durdurma (SJV-KB-06)\nBölüm: Şarjı durdurma\n\nŞarj uygulamadaki \"Şarjı Durdur\" butonuyla, RFID kartı tekrar okutarak veya araç tarafından (araç kilidini açarak) durdurulabilir. Durdurduktan sonra kabloyu önce araçtan, sonra istasyondan çıkarın.",
+    "char_count": 198,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-06#05",
+    "doc_id": "SJV-KB-06",
+    "source_file": "06_sarj_baslatma.pdf",
+    "doc_title": "Şarj Başlatma ve Durdurma",
+    "section": "Şarj başlamıyorsa",
+    "page": 1,
+    "text": "- Kablonun tam oturduğundan ve araç kilidinin kapalı olduğundan emin olun.\n- İstasyon ekranında bir hata kodu görünüyorsa \"Hata Kodları\" dokümanına bakın.\n- 2 denemeden sonra hâlâ başlamıyorsa farklı bir konnektör deneyin veya çağrı merkezini arayın.",
+    "embed_text": "Doküman: Şarj Başlatma ve Durdurma (SJV-KB-06)\nBölüm: Şarj başlamıyorsa\n\n- Kablonun tam oturduğundan ve araç kilidinin kapalı olduğundan emin olun.\n- İstasyon ekranında bir hata kodu görünüyorsa \"Hata Kodları\" dokümanına bakın.\n- 2 denemeden sonra hâlâ başlamıyorsa farklı bir konnektör deneyin veya çağrı merkezini arayın.",
+    "char_count": 250,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-07#01",
+    "doc_id": "SJV-KB-07",
+    "source_file": "07_hata_kodlari.pdf",
+    "doc_title": "İstasyon Hata Kodları",
+    "section": "Genel",
+    "page": 1,
+    "text": "İstasyon ekranında görünen hata kodlarının anlamı ve yapılması gerekenler aşağıdadır.",
+    "embed_text": "Doküman: İstasyon Hata Kodları (SJV-KB-07)\nBölüm: Genel\n\nİstasyon ekranında görünen hata kodlarının anlamı ve yapılması gerekenler aşağıdadır.",
+    "char_count": 85,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-07#02",
+    "doc_id": "SJV-KB-07",
+    "source_file": "07_hata_kodlari.pdf",
+    "doc_title": "İstasyon Hata Kodları",
+    "section": "E01 – Kablo algılanmadı",
+    "page": 1,
+    "text": "Konnektör araca tam takılmamıştır. Kabloyu çıkarıp yeniden, tık sesi gelene kadar takın ve tekrar deneyin.",
+    "embed_text": "Doküman: İstasyon Hata Kodları (SJV-KB-07)\nBölüm: E01 – Kablo algılanmadı\n\nKonnektör araca tam takılmamıştır. Kabloyu çıkarıp yeniden, tık sesi gelene kadar takın ve tekrar deneyin.",
+    "char_count": 106,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-07#03",
+    "doc_id": "SJV-KB-07",
+    "source_file": "07_hata_kodlari.pdf",
+    "doc_title": "İstasyon Hata Kodları",
+    "section": "E02 – Araç iletişim hatası",
+    "page": 1,
+    "text": "İstasyon araçla iletişim kuramıyor. Aracı kilitleyip açın, kabloyu çıkarıp yeniden takın. Sorun sürerse aracın şarj ayarlarında zamanlanmış şarj olup olmadığını kontrol edin.",
+    "embed_text": "Doküman: İstasyon Hata Kodları (SJV-KB-07)\nBölüm: E02 – Araç iletişim hatası\n\nİstasyon araçla iletişim kuramıyor. Aracı kilitleyip açın, kabloyu çıkarıp yeniden takın. Sorun sürerse aracın şarj ayarlarında zamanlanmış şarj olup olmadığını kontrol edin.",
+    "char_count": 174,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-07#04",
+    "doc_id": "SJV-KB-07",
+    "source_file": "07_hata_kodlari.pdf",
+    "doc_title": "İstasyon Hata Kodları",
+    "section": "E03 – Yalıtım hatası",
+    "page": 1,
+    "text": "Güvenlik kaynaklı bir hatadır. İstasyonu kesinlikle tekrar kullanmayın, kabloya dokunmadan aracı başka bir istasyona götürün ve çağrı merkezini (0850 000 86 58) arayarak istasyon numarasını bildirin.",
+    "embed_text": "Doküman: İstasyon Hata Kodları (SJV-KB-07)\nBölüm: E03 – Yalıtım hatası\n\nGüvenlik kaynaklı bir hatadır. İstasyonu kesinlikle tekrar kullanmayın, kabloya dokunmadan aracı başka bir istasyona götürün ve çağrı merkezini (0850 000 86 58) arayarak istasyon numarasını bildirin.",
+    "char_count": 199,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-07#05",
+    "doc_id": "SJV-KB-07",
+    "source_file": "07_hata_kodlari.pdf",
+    "doc_title": "İstasyon Hata Kodları",
+    "section": "E04 – Aşırı sıcaklık",
+    "page": 1,
+    "text": "İstasyon veya kablo aşırı ısınmıştır; istasyon gücü otomatik olarak düşürür ya da şarjı durdurur. 10 dakika bekleyip tekrar deneyin.",
+    "embed_text": "Doküman: İstasyon Hata Kodları (SJV-KB-07)\nBölüm: E04 – Aşırı sıcaklık\n\nİstasyon veya kablo aşırı ısınmıştır; istasyon gücü otomatik olarak düşürür ya da şarjı durdurur. 10 dakika bekleyip tekrar deneyin.",
+    "char_count": 132,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-07#06",
+    "doc_id": "SJV-KB-07",
+    "source_file": "07_hata_kodlari.pdf",
+    "doc_title": "İstasyon Hata Kodları",
+    "section": "E05 – Ödeme onaylanmadı",
+    "page": 1,
+    "text": "Kart provizyonu alınamamıştır. Kart limitinizi kontrol edin, farklı bir kart seçin veya Şarjova Cüzdan ile ödeyin. Hesapta ödenmemiş borç varsa önce borcu kapatın.",
+    "embed_text": "Doküman: İstasyon Hata Kodları (SJV-KB-07)\nBölüm: E05 – Ödeme onaylanmadı\n\nKart provizyonu alınamamıştır. Kart limitinizi kontrol edin, farklı bir kart seçin veya Şarjova Cüzdan ile ödeyin. Hesapta ödenmemiş borç varsa önce borcu kapatın.",
+    "char_count": 163,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-07#07",
+    "doc_id": "SJV-KB-07",
+    "source_file": "07_hata_kodlari.pdf",
+    "doc_title": "İstasyon Hata Kodları",
+    "section": "E07 – Acil durdurma butonu basılı",
+    "page": 1,
+    "text": "İstasyonun kırmızı acil durdurma butonu basılı durumdadır. Butonu kendiniz sıfırlamayın; çağrı merkezini arayın, uzaktan kontrol edilecektir.",
+    "embed_text": "Doküman: İstasyon Hata Kodları (SJV-KB-07)\nBölüm: E07 – Acil durdurma butonu basılı\n\nİstasyonun kırmızı acil durdurma butonu basılı durumdadır. Butonu kendiniz sıfırlamayın; çağrı merkezini arayın, uzaktan kontrol edilecektir.",
+    "char_count": 141,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-08#01",
+    "doc_id": "SJV-KB-08",
+    "source_file": "08_rfid_kart.pdf",
+    "doc_title": "RFID Şarj Kartı",
+    "section": "Kart siparişi",
+    "page": 1,
+    "text": "Her üye ilk RFID kartını ücretsiz sipariş edebilir. Aynı hesaba ek kart siparişi 50 TL'dir. Kartlar uygulamada Profil > RFID Kartlarım > Kart Sipariş Et menüsünden sipariş edilir ve 5– 7 iş günü içinde adrese teslim edilir.",
+    "embed_text": "Doküman: RFID Şarj Kartı (SJV-KB-08)\nBölüm: Kart siparişi\n\nHer üye ilk RFID kartını ücretsiz sipariş edebilir. Aynı hesaba ek kart siparişi 50 TL'dir. Kartlar uygulamada Profil > RFID Kartlarım > Kart Sipariş Et menüsünden sipariş edilir ve 5– 7 iş günü içinde adrese teslim edilir.",
+    "char_count": 223,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Müşteri Deneyimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-08#02",
+    "doc_id": "SJV-KB-08",
+    "source_file": "08_rfid_kart.pdf",
+    "doc_title": "RFID Şarj Kartı",
+    "section": "Kartı tanımlama",
+    "page": 1,
+    "text": "Kart elinize ulaştığında Profil > RFID Kartlarım > Kart Ekle adımıyla kartın arkasındaki 10 haneli kod girilerek hesaba tanımlanır. Tanımlanmamış kartla şarj başlatılamaz.",
+    "embed_text": "Doküman: RFID Şarj Kartı (SJV-KB-08)\nBölüm: Kartı tanımlama\n\nKart elinize ulaştığında Profil > RFID Kartlarım > Kart Ekle adımıyla kartın arkasındaki 10 haneli kod girilerek hesaba tanımlanır. Tanımlanmamış kartla şarj başlatılamaz.",
+    "char_count": 171,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Müşteri Deneyimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-08#03",
+    "doc_id": "SJV-KB-08",
+    "source_file": "08_rfid_kart.pdf",
+    "doc_title": "RFID Şarj Kartı",
+    "section": "Kayıp veya çalıntı kart",
+    "page": 1,
+    "text": "Kart kaybolduğunda uygulamada Profil > RFID Kartlarım > Kartı Dondur adımıyla kart hemen kullanıma kapatılmalıdır. Dondurulan kartla yapılan işlemlerden kullanıcı sorumlu tutulmaz; dondurma öncesi işlemlerden ise kullanıcı sorumludur. Kayıp kartın yerine yenisi 75 TL karşılığında sipariş edilir.",
+    "embed_text": "Doküman: RFID Şarj Kartı (SJV-KB-08)\nBölüm: Kayıp veya çalıntı kart\n\nKart kaybolduğunda uygulamada Profil > RFID Kartlarım > Kartı Dondur adımıyla kart hemen kullanıma kapatılmalıdır. Dondurulan kartla yapılan işlemlerden kullanıcı sorumlu tutulmaz; dondurma öncesi işlemlerden ise kullanıcı sorumludur. Kayıp kartın yerine yenisi 75 TL karşılığında sipariş edilir.",
+    "char_count": 296,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Müşteri Deneyimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-08#04",
+    "doc_id": "SJV-KB-08",
+    "source_file": "08_rfid_kart.pdf",
+    "doc_title": "RFID Şarj Kartı",
+    "section": "Kurumsal kartlar",
+    "page": 1,
+    "text": "Kurumsal filo hesaplarında kartlar filo yöneticisi tarafından sürücülere atanır ve her kart için ayrı harcama limiti tanımlanabilir.",
+    "embed_text": "Doküman: RFID Şarj Kartı (SJV-KB-08)\nBölüm: Kurumsal kartlar\n\nKurumsal filo hesaplarında kartlar filo yöneticisi tarafından sürücülere atanır ve her kart için ayrı harcama limiti tanımlanabilir.",
+    "char_count": 132,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Müşteri Deneyimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-09#01",
+    "doc_id": "SJV-KB-09",
+    "source_file": "09_konnektor_uyumluluk.pdf",
+    "doc_title": "Konnektör Tipleri ve Araç Uyumluluğu",
+    "section": "Desteklenen konnektörler",
+    "page": 1,
+    "text": "- Type 2: AC istasyonlarda kullanılır. AC istasyonlar soketlidir; kullanıcı kendi Type 2 kablosunu getirmelidir.\n- CCS2: DC ve HPC istasyonlarda kullanılır, kablo istasyona sabittir.\n- CHAdeMO: Yalnızca 2023 yılından önce kurulan bazı DC istasyonlarda bulunur. Hangi istasyonda CHAdeMO olduğu uygulamadaki istasyon detayında \"Konnektörler\" bölümünde görülür.",
+    "embed_text": "Doküman: Konnektör Tipleri ve Araç Uyumluluğu (SJV-KB-09)\nBölüm: Desteklenen konnektörler\n\n- Type 2: AC istasyonlarda kullanılır. AC istasyonlar soketlidir; kullanıcı kendi Type 2 kablosunu getirmelidir.\n- CCS2: DC ve HPC istasyonlarda kullanılır, kablo istasyona sabittir.\n- CHAdeMO: Yalnızca 2023 yılından önce kurulan bazı DC istasyonlarda bulunur. Hangi istasyonda CHAdeMO olduğu uygulamadaki istasyon detayında \"Konnektörler\" bölümünde görülür.",
+    "char_count": 358,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-09#02",
+    "doc_id": "SJV-KB-09",
+    "source_file": "09_konnektor_uyumluluk.pdf",
+    "doc_title": "Konnektör Tipleri ve Araç Uyumluluğu",
+    "section": "Araç uyumluluğu",
+    "page": 1,
+    "text": "Avrupa pazarı için üretilen elektrikli araçların büyük çoğunluğu AC'de Type 2, DC'de CCS2 kullanır. Türkiye'de satılan Tesla araçlar CCS2 uyumludur ve Şarjova DC istasyonlarında doğrudan şarj edilebilir. Togg T10X, AC'de Type 2 ve DC'de CCS2 ile uyumludur.",
+    "embed_text": "Doküman: Konnektör Tipleri ve Araç Uyumluluğu (SJV-KB-09)\nBölüm: Araç uyumluluğu\n\nAvrupa pazarı için üretilen elektrikli araçların büyük çoğunluğu AC'de Type 2, DC'de CCS2 kullanır. Türkiye'de satılan Tesla araçlar CCS2 uyumludur ve Şarjova DC istasyonlarında doğrudan şarj edilebilir. Togg T10X, AC'de Type 2 ve DC'de CCS2 ile uyumludur.",
+    "char_count": 256,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-09#03",
+    "doc_id": "SJV-KB-09",
+    "source_file": "09_konnektor_uyumluluk.pdf",
+    "doc_title": "Konnektör Tipleri ve Araç Uyumluluğu",
+    "section": "Adaptör kullanımı",
+    "page": 1,
+    "text": "Güvenlik nedeniyle Şarjova istasyonlarında üçüncü taraf DC adaptör kullanımı yasaktır. AC tarafında yalnızca araç üreticisinin onayladığı Type 2 kablolar kullanılmalıdır. Adaptör kullanımından doğan hasarlardan Şarjova sorumlu değildir.",
+    "embed_text": "Doküman: Konnektör Tipleri ve Araç Uyumluluğu (SJV-KB-09)\nBölüm: Adaptör kullanımı\n\nGüvenlik nedeniyle Şarjova istasyonlarında üçüncü taraf DC adaptör kullanımı yasaktır. AC tarafında yalnızca araç üreticisinin onayladığı Type 2 kablolar kullanılmalıdır. Adaptör kullanımından doğan hasarlardan Şarjova sorumlu değildir.",
+    "char_count": 236,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-09#04",
+    "doc_id": "SJV-KB-09",
+    "source_file": "09_konnektor_uyumluluk.pdf",
+    "doc_title": "Konnektör Tipleri ve Araç Uyumluluğu",
+    "section": "Taşınabilir şarj",
+    "page": 1,
+    "text": "Şarjova istasyonlarında evsel priz (Schuko) bulunmaz.",
+    "embed_text": "Doküman: Konnektör Tipleri ve Araç Uyumluluğu (SJV-KB-09)\nBölüm: Taşınabilir şarj\n\nŞarjova istasyonlarında evsel priz (Schuko) bulunmaz.",
+    "char_count": 53,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Teknik Operasyon",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-10#01",
+    "doc_id": "SJV-KB-10",
+    "source_file": "10_rezervasyon.pdf",
+    "doc_title": "İstasyon Rezervasyonu",
+    "section": "Kimler rezervasyon yapabilir?",
+    "page": 1,
+    "text": "Rezervasyon yalnızca ŞarjovaPlus abonelerine açıktır. Standart üyeler rezervasyon yapamaz.",
+    "embed_text": "Doküman: İstasyon Rezervasyonu (SJV-KB-10)\nBölüm: Kimler rezervasyon yapabilir?\n\nRezervasyon yalnızca ŞarjovaPlus abonelerine açıktır. Standart üyeler rezervasyon yapamaz.",
+    "char_count": 90,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-10#02",
+    "doc_id": "SJV-KB-10",
+    "source_file": "10_rezervasyon.pdf",
+    "doc_title": "İstasyon Rezervasyonu",
+    "section": "Rezervasyon kuralları",
+    "page": 1,
+    "text": "- Rezervasyon uygulamada istasyon detayından \"Rezerve Et\" butonuyla yapılır.\n- Bir rezervasyon 20 dakika süreyle geçerlidir; bu süre içinde şarj başlatılmazsa rezervasyon düşer.\n- Rezervasyon ücreti 25 TL'dir. Rezervasyon süresi içinde şarj başlatılırsa bu 25 TL şarj ücretinden düşülür; başlatılmazsa iade edilmez.\n- Aynı anda yalnızca bir aktif rezervasyon yapılabilir.",
+    "embed_text": "Doküman: İstasyon Rezervasyonu (SJV-KB-10)\nBölüm: Rezervasyon kuralları\n\n- Rezervasyon uygulamada istasyon detayından \"Rezerve Et\" butonuyla yapılır.\n- Bir rezervasyon 20 dakika süreyle geçerlidir; bu süre içinde şarj başlatılmazsa rezervasyon düşer.\n- Rezervasyon ücreti 25 TL'dir. Rezervasyon süresi içinde şarj başlatılırsa bu 25 TL şarj ücretinden düşülür; başlatılmazsa iade edilmez.\n- Aynı anda yalnızca bir aktif rezervasyon yapılabilir.",
+    "char_count": 371,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-10#03",
+    "doc_id": "SJV-KB-10",
+    "source_file": "10_rezervasyon.pdf",
+    "doc_title": "İstasyon Rezervasyonu",
+    "section": "Gelmeme (no-show) cezası",
+    "page": 1,
+    "text": "Bir takvim ayı içinde 3 kez rezervasyon yapıp şarj başlatmayan kullanıcının rezervasyon hakkı 30 gün süreyle askıya alınır.",
+    "embed_text": "Doküman: İstasyon Rezervasyonu (SJV-KB-10)\nBölüm: Gelmeme (no-show) cezası\n\nBir takvim ayı içinde 3 kez rezervasyon yapıp şarj başlatmayan kullanıcının rezervasyon hakkı 30 gün süreyle askıya alınır.",
+    "char_count": 123,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-10#04",
+    "doc_id": "SJV-KB-10",
+    "source_file": "10_rezervasyon.pdf",
+    "doc_title": "İstasyon Rezervasyonu",
+    "section": "Rezervasyon iptali",
+    "page": 1,
+    "text": "Rezervasyon, oluşturulduktan sonraki ilk 5 dakika içinde ücretsiz iptal edilebilir; bu durumda 25 TL iade edilir ve no-show sayılmaz.",
+    "embed_text": "Doküman: İstasyon Rezervasyonu (SJV-KB-10)\nBölüm: Rezervasyon iptali\n\nRezervasyon, oluşturulduktan sonraki ilk 5 dakika içinde ücretsiz iptal edilebilir; bu durumda 25 TL iade edilir ve no-show sayılmaz.",
+    "char_count": 133,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Ürün Yönetimi",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-11#01",
+    "doc_id": "SJV-KB-11",
+    "source_file": "11_kvkk_ve_hesap.pdf",
+    "doc_title": "Kişisel Veriler ve Hesap İşlemleri",
+    "section": "İşlenen veriler",
+    "page": 1,
+    "text": "Şarjova; ad-soyad, telefon, e-posta, araç plakası (isteğe bağlı), şarj geçmişi, ödeme işlem bilgileri ve uygulama açıkken konum verisini işler. Kart numaraları Şarjova sunucularında saklanmaz; ödeme kuruluşu tarafından tokenize edilir.",
+    "embed_text": "Doküman: Kişisel Veriler ve Hesap İşlemleri (SJV-KB-11)\nBölüm: İşlenen veriler\n\nŞarjova; ad-soyad, telefon, e-posta, araç plakası (isteğe bağlı), şarj geçmişi, ödeme işlem bilgileri ve uygulama açıkken konum verisini işler. Kart numaraları Şarjova sunucularında saklanmaz; ödeme kuruluşu tarafından tokenize edilir.",
+    "char_count": 235,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Hukuk ve KVKK",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-11#02",
+    "doc_id": "SJV-KB-11",
+    "source_file": "11_kvkk_ve_hesap.pdf",
+    "doc_title": "Kişisel Veriler ve Hesap İşlemleri",
+    "section": "Konum verisi",
+    "page": 1,
+    "text": "Konum verisi yalnızca yakındaki istasyonları göstermek için, uygulama açıkken kullanılır ve sunucuda saklanmaz. Konum izni verilmese de istasyonlar haritadan elle aranabilir.",
+    "embed_text": "Doküman: Kişisel Veriler ve Hesap İşlemleri (SJV-KB-11)\nBölüm: Konum verisi\n\nKonum verisi yalnızca yakındaki istasyonları göstermek için, uygulama açıkken kullanılır ve sunucuda saklanmaz. Konum izni verilmese de istasyonlar haritadan elle aranabilir.",
+    "char_count": 174,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Hukuk ve KVKK",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-11#03",
+    "doc_id": "SJV-KB-11",
+    "source_file": "11_kvkk_ve_hesap.pdf",
+    "doc_title": "Kişisel Veriler ve Hesap İşlemleri",
+    "section": "Saklama süreleri",
+    "page": 1,
+    "text": "Fatura ve ödeme kayıtları yasal yükümlülük gereği 10 yıl saklanır. Şarj geçmişi hesap silindikten sonra anonimleştirilir.",
+    "embed_text": "Doküman: Kişisel Veriler ve Hesap İşlemleri (SJV-KB-11)\nBölüm: Saklama süreleri\n\nFatura ve ödeme kayıtları yasal yükümlülük gereği 10 yıl saklanır. Şarj geçmişi hesap silindikten sonra anonimleştirilir.",
+    "char_count": 121,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Hukuk ve KVKK",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-11#04",
+    "doc_id": "SJV-KB-11",
+    "source_file": "11_kvkk_ve_hesap.pdf",
+    "doc_title": "Kişisel Veriler ve Hesap İşlemleri",
+    "section": "Hesap silme",
+    "page": 1,
+    "text": "Hesap uygulamada Profil > Ayarlar > Hesabı Sil adımlarıyla silinir. Silme talebi 30 gün içinde tamamlanır. Hesapta ödenmemiş borç veya aktif ŞarjovaPlus aboneliği varsa hesap silinmeden önce bunların kapatılması gerekir. Şarjova Cüzdan'da kalan bakiye, silme talebinden sonra kayıtlı karta iade edilir.",
+    "embed_text": "Doküman: Kişisel Veriler ve Hesap İşlemleri (SJV-KB-11)\nBölüm: Hesap silme\n\nHesap uygulamada Profil > Ayarlar > Hesabı Sil adımlarıyla silinir. Silme talebi 30 gün içinde tamamlanır. Hesapta ödenmemiş borç veya aktif ŞarjovaPlus aboneliği varsa hesap silinmeden önce bunların kapatılması gerekir. Şarjova Cüzdan'da kalan bakiye, silme talebinden sonra kayıtlı karta iade edilir.",
+    "char_count": 302,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Hukuk ve KVKK",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-11#05",
+    "doc_id": "SJV-KB-11",
+    "source_file": "11_kvkk_ve_hesap.pdf",
+    "doc_title": "Kişisel Veriler ve Hesap İşlemleri",
+    "section": "KVKK başvuruları",
+    "page": 1,
+    "text": "Kişisel verilerle ilgili başvurular kvkk@sarjova.example adresine yapılır ve en geç 30 gün içinde yanıtlanır.",
+    "embed_text": "Doküman: Kişisel Veriler ve Hesap İşlemleri (SJV-KB-11)\nBölüm: KVKK başvuruları\n\nKişisel verilerle ilgili başvurular kvkk@sarjova.example adresine yapılır ve en geç 30 gün içinde yanıtlanır.",
+    "char_count": 109,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Hukuk ve KVKK",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-12#01",
+    "doc_id": "SJV-KB-12",
+    "source_file": "12_istasyon_kurallari.pdf",
+    "doc_title": "İstasyon Kullanım Kuralları",
+    "section": "Park ve kullanım",
+    "page": 1,
+    "text": "- Şarj park yerleri yalnızca şarj olan elektrikli araçlar içindir. Şarj olmayan araçların bu alanlara park etmesi yasaktır.\n- Şarj bittikten sonra aracın istasyondan çekilmesi beklenir; aksi halde işgal ücreti uygulanır (bkz. Şarj Tarifeleri).",
+    "embed_text": "Doküman: İstasyon Kullanım Kuralları (SJV-KB-12)\nBölüm: Park ve kullanım\n\n- Şarj park yerleri yalnızca şarj olan elektrikli araçlar içindir. Şarj olmayan araçların bu alanlara park etmesi yasaktır.\n- Şarj bittikten sonra aracın istasyondan çekilmesi beklenir; aksi halde işgal ücreti uygulanır (bkz. Şarj Tarifeleri).",
+    "char_count": 243,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Saha Operasyonları",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-12#02",
+    "doc_id": "SJV-KB-12",
+    "source_file": "12_istasyon_kurallari.pdf",
+    "doc_title": "İstasyon Kullanım Kuralları",
+    "section": "HPC istasyonlarda süre sınırı",
+    "page": 1,
+    "text": "Yoğun saatlerde (hafta içi 17:00–20:00) HPC istasyonlarda tek oturum en fazla 45 dakika sürebilir. Süre dolduğunda şarj otomatik olarak durdurulur. Bu saatler dışında süre sınırı yoktur.",
+    "embed_text": "Doküman: İstasyon Kullanım Kuralları (SJV-KB-12)\nBölüm: HPC istasyonlarda süre sınırı\n\nYoğun saatlerde (hafta içi 17:00–20:00) HPC istasyonlarda tek oturum en fazla 45 dakika sürebilir. Süre dolduğunda şarj otomatik olarak durdurulur. Bu saatler dışında süre sınırı yoktur.",
+    "char_count": 186,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Saha Operasyonları",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-12#03",
+    "doc_id": "SJV-KB-12",
+    "source_file": "12_istasyon_kurallari.pdf",
+    "doc_title": "İstasyon Kullanım Kuralları",
+    "section": "Erişilebilirlik",
+    "page": 1,
+    "text": "Engelli erişimine uygun şarj noktaları uygulamada ♿ simgesiyle işaretlenmiştir. Bu noktalarda kablo yüksekliği ve ekran konumu tekerlekli sandalye kullanıcılarına göre düzenlenmiştir.",
+    "embed_text": "Doküman: İstasyon Kullanım Kuralları (SJV-KB-12)\nBölüm: Erişilebilirlik\n\nEngelli erişimine uygun şarj noktaları uygulamada ♿ simgesiyle işaretlenmiştir. Bu noktalarda kablo yüksekliği ve ekran konumu tekerlekli sandalye kullanıcılarına göre düzenlenmiştir.",
+    "char_count": 183,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Saha Operasyonları",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-12#04",
+    "doc_id": "SJV-KB-12",
+    "source_file": "12_istasyon_kurallari.pdf",
+    "doc_title": "İstasyon Kullanım Kuralları",
+    "section": "Güvenlik",
+    "page": 1,
+    "text": "- Şarj sırasında araçta kalınabilir.\n- Kablo hasarlı görünüyorsa istasyonu kullanmayın ve durumu çağrı merkezine bildirin.\n- Yağmurlu havada şarj güvenlidir; istasyonlar IP54 ve üzeri koruma sınıfındadır.",
+    "embed_text": "Doküman: İstasyon Kullanım Kuralları (SJV-KB-12)\nBölüm: Güvenlik\n\n- Şarj sırasında araçta kalınabilir.\n- Kablo hasarlı görünüyorsa istasyonu kullanmayın ve durumu çağrı merkezine bildirin.\n- Yağmurlu havada şarj güvenlidir; istasyonlar IP54 ve üzeri koruma sınıfındadır.",
+    "char_count": 204,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Saha Operasyonları",
+      "test_verisi": true
+    }
+  },
+  {
+    "chunk_id": "SJV-KB-12#05",
+    "doc_id": "SJV-KB-12",
+    "source_file": "12_istasyon_kurallari.pdf",
+    "doc_title": "İstasyon Kullanım Kuralları",
+    "section": "Çalışma saatleri",
+    "page": 1,
+    "text": "AVM ve otopark içindeki istasyonlar bulundukları mekânın açılış-kapanış saatlerine tabidir. Yol kenarı ve akaryakıt istasyonu içindeki istasyonlar 7/24 açıktır. Her istasyonun çalışma saati uygulamadaki istasyon detayında yazar.",
+    "embed_text": "Doküman: İstasyon Kullanım Kuralları (SJV-KB-12)\nBölüm: Çalışma saatleri\n\nAVM ve otopark içindeki istasyonlar bulundukları mekânın açılış-kapanış saatlerine tabidir. Yol kenarı ve akaryakıt istasyonu içindeki istasyonlar 7/24 açıktır. Her istasyonun çalışma saati uygulamadaki istasyon detayında yazar.",
+    "char_count": 228,
+    "metadata": {
+      "surum": "1.0",
+      "yururluk": "01.12.2026",
+      "sorumlu_birim": "Saha Operasyonları",
+      "test_verisi": true
+    }
+  }
+]

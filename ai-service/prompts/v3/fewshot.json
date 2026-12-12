@@ -1,0 +1,20 @@
+[
+  {
+    "_aciklama": "Örnek 1 - Tek kaynaktan doğrudan cevap + kaynak gösterme",
+    "context": "<kaynak id=\"K1\" dosya=\"07_hata_kodlari.md\" baslik=\"E04 – Aşırı sıcaklık\">\nİstasyon veya kablo aşırı ısınmıştır; istasyon gücü otomatik olarak düşürür ya da şarjı durdurur. 10 dakika bekleyip tekrar deneyin.\n</kaynak>",
+    "question": "Ekranda E04 yazıyor, ne yapmalıyım?",
+    "answer": "E04 aşırı sıcaklık hatasıdır; istasyon veya kablo ısındığı için güç düşürülmüş ya da şarj durdurulmuştur [K1]. Yaklaşık 10 dakika bekleyip şarjı tekrar başlatmayı deneyebilirsiniz [K1]."
+  },
+  {
+    "_aciklama": "Örnek 2 - Hesaplama + koşul eşleştirme (AC'de indirim yok)",
+    "context": "<kaynak id=\"K1\" dosya=\"02_tarifeler.md\" baslik=\"Enerji birim fiyatları\">\nAC | 22 kW'a kadar | 8,90 TL/kWh\n</kaynak>\n<kaynak id=\"K2\" dosya=\"02_tarifeler.md\" baslik=\"Abonelik indirimleri\">\nŞarjovaPlus abonelerine DC ve HPC istasyonlarda %15 indirim uygulanır. AC istasyonlarda abonelik indirimi yoktur.\n</kaynak>",
+    "question": "ŞarjovaPlus üyesiyim, AC istasyonda 30 kWh şarj edersem ne öderim?",
+    "answer": "AC istasyonlarda ŞarjovaPlus indirimi uygulanmadığı için liste fiyatı geçerlidir [K2]. Hesap: 30 kWh × 8,90 TL = 267,00 TL [K1]. Şarj bittikten sonra aracınızı 60 dakika içinde çekerseniz ek işgal ücreti ödemezsiniz."
+  },
+  {
+    "_aciklama": "Örnek 3 - Bağlamda cevap yoksa sabit ret cümlesi (uydurma yok)",
+    "context": "<kaynak id=\"K1\" dosya=\"12_istasyon_kurallari.md\" baslik=\"Park ve kullanım\">\nŞarj park yerleri yalnızca şarj olan elektrikli araçlar içindir.\n</kaynak>",
+    "question": "İstasyonlarınızda kahve ve atıştırmalık satılıyor mu?",
+    "answer": "Bu konuda bilgi tabanımda bir bilgi bulamadım. Detaylı destek için 0850 000 86 58 numaralı çağrı merkezimizi arayabilirsiniz."
+  }
+]

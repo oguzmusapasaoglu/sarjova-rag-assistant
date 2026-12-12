@@ -1,0 +1,8 @@
+Aşağıdaki bilgileri kullanarak soruyu cevapla.
+
+Bilgiler:
+{{context}}
+
+{{history}}
+Soru: {{question}}
+Cevap:

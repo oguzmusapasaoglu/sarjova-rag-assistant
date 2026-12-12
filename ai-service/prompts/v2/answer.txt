@@ -1,0 +1,9 @@
+<baglam>
+{{context}}
+</baglam>
+{{history}}
+<soru>
+{{question}}
+</soru>
+
+Sistem mesajındaki kurallara uyarak yanıtla.
