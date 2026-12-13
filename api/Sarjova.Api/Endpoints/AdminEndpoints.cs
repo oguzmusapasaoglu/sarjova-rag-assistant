@@ -11,6 +11,7 @@ namespace Sarjova.Api.Endpoints;
 public sealed record ChunkActiveRequest(bool Active);
 public sealed record BannedWordRequest(string Word);
 public sealed record PromptUpdateRequest(string Content);
+public sealed record ReviewRequest(ReviewStatus Status);
 
 public sealed record ChunkDto(
     string Id, string DocumentId, string ChunkKey, int Order, string DocTitle, string Section, int Page,
@@ -40,6 +41,85 @@ public static class AdminEndpoints
         MapPrompts(admin.MapGroup("/prompts").WithTags("Backoffice - Promptlar"));
         MapSettings(admin.MapGroup("/settings").WithTags("Backoffice - Ayarlar"));
         MapLogs(admin.MapGroup("").WithTags("Backoffice - Konuşmalar"));
+        MapSecurity(admin.MapGroup("/security").WithTags("Backoffice - Şüpheli mesajlar"));
+    }
+
+    private static void MapSecurity(RouteGroupBuilder g)
+    {
+        g.MapGet("", async (string? risk, string? outcome, string? review, string? layer, int? skip, int? take,
+            MongoContext db, CancellationToken ct) =>
+        {
+            // outcome: blocked (engellendi) | passed (geçti ama şüpheli)
+            var f = Builders<ChatMessage>.Filter;
+            var filter = f.Eq(x => x.Role, "assistant") & f.Eq(x => x.Suspicious, true);
+            if (!string.IsNullOrWhiteSpace(risk)) filter &= f.Eq(x => x.Risk, risk);
+            if (outcome == "blocked") filter &= f.Eq(x => x.AnswerType, AnswerTypes.Blocked);
+            if (outcome == "passed") filter &= f.Ne(x => x.AnswerType, AnswerTypes.Blocked);
+            if (Enum.TryParse<ReviewStatus>(review, true, out var rs)) filter &= f.Eq(x => x.Review, rs);
+            if (!string.IsNullOrWhiteSpace(layer)) filter &= f.ElemMatch(x => x.SecuritySignals, s => s.Layer == layer);
+
+            var total = await db.Messages.CountDocumentsAsync(filter, cancellationToken: ct);
+            var items = await db.Messages.Find(filter).SortByDescending(x => x.CreatedAt)
+                .Skip(Math.Max(skip ?? 0, 0)).Limit(Math.Clamp(take ?? 50, 1, 200)).ToListAsync(ct);
+
+            // Aynı konuşmada kaç şüpheli mesaj var? (tekrarlanan girişimleri göstermek için)
+            var convIds = items.Select(x => x.ConversationId).Distinct().ToList();
+            var perConversation = (await db.Messages.Aggregate()
+                    .Match(f.In(x => x.ConversationId, convIds) & f.Eq(x => x.Suspicious, true))
+                    .Group(x => x.ConversationId, gr => new { Id = gr.Key, Count = gr.Count() })
+                    .ToListAsync(ct))
+                .ToDictionary(x => x.Id, x => x.Count);
+
+            return Results.Ok(new
+            {
+                total,
+                items = items.Select(m => new
+                {
+                    m.Id, m.ConversationId, m.UserQuestion, answer = m.Content, m.AnswerType, m.FilterReason,
+                    m.Risk, m.SecuritySignals, m.Review, m.ReviewedAt, m.CreatedAt, m.PromptVersion,
+                    attemptsInConversation = perConversation.GetValueOrDefault(m.ConversationId, 1),
+                }),
+            });
+        }).WithSummary("Şüpheli mesajlar (engellenen ve geçen); risk, sonuç, inceleme ve katmana göre filtre");
+
+        g.MapGet("/summary", async (MongoContext db, CancellationToken ct) =>
+        {
+            var f = Builders<ChatMessage>.Filter;
+            var suspicious = f.Eq(x => x.Role, "assistant") & f.Eq(x => x.Suspicious, true);
+            var byLayer = await db.Messages.Aggregate().Match(suspicious)
+                .Unwind<ChatMessage, MongoDB.Bson.BsonDocument>(x => x.SecuritySignals)
+                .Group(new MongoDB.Bson.BsonDocument
+                {
+                    { "_id", new MongoDB.Bson.BsonDocument { { "layer", "$securitySignals.layer" }, { "rule", "$securitySignals.rule" } } },
+                    { "count", new MongoDB.Bson.BsonDocument("$sum", 1) },
+                })
+                .Sort(new MongoDB.Bson.BsonDocument("count", -1))
+                .ToListAsync(ct);
+
+            return Results.Ok(new
+            {
+                total = await db.Messages.CountDocumentsAsync(suspicious, cancellationToken: ct),
+                blocked = await db.Messages.CountDocumentsAsync(suspicious & f.Eq(x => x.AnswerType, AnswerTypes.Blocked), cancellationToken: ct),
+                unreviewed = await db.Messages.CountDocumentsAsync(suspicious & f.Eq(x => x.Review, ReviewStatus.New), cancellationToken: ct),
+                confirmed = await db.Messages.CountDocumentsAsync(suspicious & f.Eq(x => x.Review, ReviewStatus.Confirmed), cancellationToken: ct),
+                falsePositive = await db.Messages.CountDocumentsAsync(suspicious & f.Eq(x => x.Review, ReviewStatus.FalsePositive), cancellationToken: ct),
+                byRule = byLayer.Select(d => new
+                {
+                    layer = d["_id"]["layer"].AsString,
+                    rule = d["_id"]["rule"].AsString,
+                    count = d["count"].ToInt32(),
+                }),
+            });
+        }).WithSummary("Şüpheli mesaj özeti: toplam, engellenen, inceleme durumları, kural bazında sayılar");
+
+        g.MapPatch("/{messageId}", async (string messageId, ReviewRequest req, MongoContext db, CancellationToken ct) =>
+        {
+            if (!ObjectId.TryParse(messageId, out _)) return Results.NotFound();
+            var result = await db.Messages.UpdateOneAsync(x => x.Id == messageId && x.Suspicious,
+                Builders<ChatMessage>.Update.Set(x => x.Review, req.Status).Set(x => x.ReviewedAt, DateTime.UtcNow),
+                cancellationToken: ct);
+            return result.MatchedCount == 0 ? Results.NotFound() : Results.NoContent();
+        }).WithSummary("İnceleme sonucu: Confirmed (gerçek saldırı) | FalsePositive (yanlış alarm) | New");
     }
 
     private static void MapStats(RouteGroupBuilder g)
@@ -69,6 +149,9 @@ public static class AdminEndpoints
                     : byType.Sum(x => (x.AvgLatency ?? 0) * x.Count) / byType.Sum(x => x.Count),
                 feedbackPositive = await db.Messages.CountDocumentsAsync(x => x.Feedback == 1, cancellationToken: ct),
                 feedbackNegative = await db.Messages.CountDocumentsAsync(x => x.Feedback == -1, cancellationToken: ct),
+                suspicious = await db.Messages.CountDocumentsAsync(x => x.Role == "assistant" && x.Suspicious, cancellationToken: ct),
+                suspiciousUnreviewed = await db.Messages.CountDocumentsAsync(
+                    x => x.Role == "assistant" && x.Suspicious && x.Review == ReviewStatus.New, cancellationToken: ct),
                 activePromptVersion = settings.ActivePromptVersion,
                 chatModel = settings.ChatModel,
                 configVersion = settings.ConfigVersion,

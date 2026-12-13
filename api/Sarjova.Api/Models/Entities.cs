@@ -146,6 +146,28 @@ public sealed class RetrievedRef
     public double Score { get; set; }
 }
 
+/// <summary>Bir mesajda tespit edilen tek bir güvenlik sinyali.</summary>
+public sealed class SecuritySignal
+{
+    /// <summary>Sinyali üreten katman: normalize | pattern | language | banned_word | router | canary | heuristic</summary>
+    public string Layer { get; set; } = "";
+    /// <summary>Kural adı, ör. ignore_previous_instructions, system_prompt_request, zero_width_chars</summary>
+    public string Rule { get; set; } = "";
+    /// <summary>Eşleşen metin parçası veya kısa açıklama</summary>
+    public string? Detail { get; set; }
+    /// <summary>Kuralın dili (tr, en, de) — biliniyorsa</summary>
+    public string? Lang { get; set; }
+}
+
+public enum ReviewStatus { New, Confirmed, FalsePositive }
+
+public static class RiskLevels
+{
+    public const string Low = "low";
+    public const string Medium = "medium";
+    public const string High = "high";
+}
+
 public sealed class ChatMessage : Entity
 {
     [BsonRepresentation(BsonType.ObjectId)]
@@ -165,4 +187,11 @@ public sealed class ChatMessage : Entity
     public List<RetrievedRef> Retrieved { get; set; } = [];
     public int? Feedback { get; set; }           // 1 = beğendi, -1 = beğenmedi
     public string? UserQuestion { get; set; }    // raporlama kolaylığı için asistan mesajında soru da tutulur
+
+    // Güvenlik (asistan mesajında; ilgili kullanıcı mesajının analizidir)
+    public bool Suspicious { get; set; }
+    public string? Risk { get; set; }            // low | medium | high
+    public List<SecuritySignal> SecuritySignals { get; set; } = [];
+    public ReviewStatus? Review { get; set; }    // backoffice incelemesi: New | Confirmed | FalsePositive
+    public DateTime? ReviewedAt { get; set; }
 }

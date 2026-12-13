@@ -70,3 +70,9 @@ pre.block { background: var(--bg); border: 1px solid var(--line); border-radius:
 .conv-msg .head { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
 .conv-msg .text { white-space: pre-wrap; font-size: 14px; }
 .conv-msg .tech { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.nav-badge { background: var(--danger); color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 7px; margin-left: 4px; }
+.signal { display: inline-block; font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px; background: #f1f5f9; border-radius: 6px; padding: 2px 6px; margin: 0 4px 4px 0; }
+.signal b { color: var(--danger); font-weight: 600; }
+.raw { white-space: pre-wrap; word-break: break-word; max-width: 420px; font-size: 13px; }
+.review-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
