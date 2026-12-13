@@ -9,29 +9,114 @@ Kullanıcı sohbet ekranından soru sorar; sistem kurgusal şirketin PDF doküma
 
 ## Durum
 
-Proje geliştirme aşamasındadır. Planın ayrıntıları için [docs/PLAN.md](docs/PLAN.md), alınan kararlar için [docs/KARARLAR.md](docs/KARARLAR.md) dosyasına bakın.
-
 | Bileşen | Durum |
 |---|---|
 | Bilgi tabanı (12 doküman, Word + PDF) | ✅ |
 | PDF okuma ve başlık bazlı chunk'lama | ✅ |
 | Prompt tasarımları (v1 / v2 / v3, router, judge) | ✅ taslak |
-| .NET API + MongoDB | ⏳ |
-| YZ servisi (embedding, hibrit arama, cevap üretimi) | ⏳ |
-| Sohbet arayüzü ve backoffice | ⏳ |
+| .NET 10 API + MongoDB | ✅ |
+| Sohbet arayüzü ve backoffice | ✅ |
+| Docker Compose | ✅ |
+| YZ servisi (embedding, hibrit arama, cevap üretimi) | ⏳ şu an **geçici iskelet** — birlikte yazılacak |
 | Test seti ve değerlendirme | ⏳ |
-| Docker Compose | ⏳ |
+
+Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR.md)
+
+## Mimari
+
+```text
+ Tarayıcı ──> web (nginx) ──/api──> api (.NET 10) ──> mongo
+                │                     │  ▲
+           /  sohbet ekranı           │  │ /internal/snapshot, /internal/version
+           /admin backoffice          ▼  │
+                                  ai-service (Python, FastAPI) ──> ollama (qwen2.5:7b, bge-m3)
+```
+
+- **api** MongoDB'nin tek sahibidir: PDF'ler (GridFS), chunk'lar ve vektörler, SSS, yasaklı kelimeler, promptlar, ayarlar, konuşmalar.
+- **ai-service** Mongo'ya bağlanmaz; verileri API'den alıp bellekte tutar. Backoffice'te bir şey değişince API ona "önbelleğini yenile" der.
+- **web** iki statik arayüzü sunar ve `/api` isteklerini API'ye yönlendirir.
+
+## Gereksinimler
+
+- **Docker Desktop** (Windows / macOS) veya Docker Engine + Docker Compose v2 (Linux)
+- Yaklaşık **10 GB boş disk** (modeller: qwen2.5:7b ≈ 4,7 GB, bge-m3 ≈ 1,2 GB)
+- **16 GB RAM** önerilir
+- İsteğe bağlı: **NVIDIA ekran kartı**. GPU yoksa model CPU'da çalışır; cevaplar daha yavaş gelir.
+
+Bilgisayarda ayrıca Ollama, .NET, Python veya MongoDB kurulu olması **gerekmez**; hepsi container içinde çalışır.
+
+## Çalıştırma
+
+```bash
+docker compose up -d --build
+```
+
+NVIDIA GPU ile:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+```
+
+İlk açılışta modeller indirilir (internet hızına göre birkaç dakika). İlerlemeyi izlemek için:
+
+```bash
+docker compose logs -f ollama-init
+```
+
+API ilk açılışta veritabanını kendiliğinden hazırlar: 12 PDF'i yükleyip chunk'lar, promptları ve varsayılan ayarları yükler.
+
+| Adres | Ne |
+|---|---|
+| http://localhost:8080 | Sohbet ekranı |
+| http://localhost:8080/admin | Backoffice |
+| http://localhost:5080/docs | API dokümantasyonu (Scalar) |
+
+Portlar ve modeller `.env` dosyasıyla değiştirilebilir (bkz. `.env.example`).
+
+Durdurmak: `docker compose down` · Verileri de silmek: `docker compose down -v`
+
+## Backoffice
+
+Giriş/kullanıcı yönetimi yoktur (ödev kapsamı).
+
+- **Panel:** YZ servisi durumu, doküman/chunk sayıları, cevap türleri, ortalama yanıt süresi
+- **Dokümanlar:** PDF yükleme (sürükle-bırak), yeniden işleme, silme
+- **Chunk'lar:** dokümana/metne göre filtreleme, içerik ve metadata görüntüleme, aktif/pasif yapma
+- **Manuel SSS:** elle soru-cevap ekleme; ayrı bir kaynak olarak aramaya girer
+- **Yasaklı kelimeler:** liste yönetimi; reddet/maskele davranışı ayarlardan seçilir
+- **Promptlar:** v1/v2/v3 ve ortak şablonları düzenleme
+- **Ayarlar:** aktif prompt sürümü, model, temperature, top_k, arama modu, benzerlik eşiği, hatırlanacak tur sayısı
+- **Kayıtlar:** konuşmalar (teknik detaylarla), cevaplanamayan sorular (tek tıkla SSS'ye ekleme), filtrelenen mesajlar
+
+## Geliştirme (Docker olmadan)
+
+```bash
+# MongoDB
+docker run -d --name sarjova-mongo -p 27017:27017 mongo:7
+
+# YZ servisi
+cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --port 8000
+
+# API (ayrı terminal)
+cd api/Sarjova.Api && dotnet run          # http://localhost:5080/docs
+```
+
+Arayüzler herhangi bir statik sunucuyla açılabilir; `/api` isteklerini `http://localhost:5080`'e yönlendirmek yeterlidir.
 
 ## Klasör yapısı
 
 ```text
-ai-service/          Python YZ servisi
-  app/               Kaynak kod (ingest, config, LLM istemcisi)
-  prompts/           Prompt tasarımları (v1, v2, v3, router, judge)
-  knowledge_base/    RAG'in kaynağı olan PDF dokümanlar
+ai-service/          Python YZ servisi (FastAPI)
+  app/               Kaynak kod (ingest, config, LLM istemcisi; main.py şu an geçici iskelet)
+  prompts/           Prompt tasarımları (v1, v2, v3, router, judge) — ilk açılışta Mongo'ya yüklenir
+  knowledge_base/    RAG'in kaynağı olan PDF dokümanlar — ilk açılışta Mongo'ya yüklenir
   data/              Üretilen chunk'lar ve önizleme
-  scripts/           Yardımcı betikler (build_chunks.py)
-api/                 .NET API (planlandı)
+  scripts/           Yardımcı betikler
+api/Sarjova.Api/     .NET 10 Minimal API (tek proje)
+  Endpoints/         Sohbet, backoffice, internal uç noktaları
+  Services/          Doküman, sohbet, SSS, ayar, seed ve YZ servisi istemcisi
+  Data/, Models/     MongoDB bağlamı ve varlıklar
+web/                 Sohbet ekranı (/) ve backoffice (/admin) — sade HTML/CSS/JS, nginx
 kb_docs/             Bilgi tabanının kaynakları (Markdown) ve Word sürümleri
 tools/               Doküman üretim aracı (Markdown -> Word)
 docs/                Plan, kararlar ve rapor
@@ -40,12 +125,7 @@ docs/                Plan, kararlar ve rapor
 ## Bilgi tabanını yeniden üretmek
 
 ```bash
-# 1) Markdown -> Word (Node.js + docx paketi)
-node tools/build_kb_docs.js kb_docs/source_md kb_docs/docx
-
-# 2) Word -> PDF (LibreOffice)
-soffice --headless --convert-to pdf --outdir ai-service/knowledge_base kb_docs/docx/*.docx
-
-# 3) PDF -> chunk'lar
-cd ai-service && pip install -r requirements.txt && python scripts/build_chunks.py
+node tools/build_kb_docs.js kb_docs/source_md kb_docs/docx                                   # Markdown -> Word
+soffice --headless --convert-to pdf --outdir ai-service/knowledge_base kb_docs/docx/*.docx  # Word -> PDF
+cd ai-service && python scripts/build_chunks.py                                              # PDF -> chunk önizlemesi
 ```

@@ -1,0 +1,146 @@
+using Microsoft.Extensions.Options;
+using MongoDB.Driver;
+using Sarjova.Api.Data;
+using Sarjova.Api.Models;
+using Sarjova.Api.Options;
+
+namespace Sarjova.Api.Services;
+
+/// <summary>
+/// Uygulama ilk açıldığında veritabanını hazırlar; böylece `docker compose up` tek başına yeterli olur:
+///  1. İndeksler
+///  2. Varsayılan ayarlar (CHAT_MODEL / EMBED_MODEL ortam değişkenlerinden)
+///  3. Prompt şablonları (prompts klasöründen, sadece koleksiyon boşsa)
+///  4. Varsayılan yasaklı kelimeler (sadece koleksiyon boşsa)
+///  5. Bilgi tabanı PDF'leri (YZ servisi hazır olunca, henüz yüklenmemiş olanlar)
+/// Arka planda çalışır; API bu sırada isteklere cevap vermeye devam eder.
+/// </summary>
+public sealed class SeedService(
+    IServiceScopeFactory scopes,
+    IOptions<SeedOptions> seedOptions,
+    IConfiguration configuration,
+    ILogger<SeedService> logger) : BackgroundService
+{
+    private readonly SeedOptions _opt = seedOptions.Value;
+
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<MongoContext>();
+
+            await RetryAsync(() => db.EnsureIndexesAsync(ct), "MongoDB indeksleri", ct);
+            if (!_opt.Enabled) return;
+
+            await SeedSettingsAsync(db, ct);
+            await SeedPromptsAsync(db, ct);
+            await SeedBannedWordsAsync(db, ct);
+            await SeedDocumentsAsync(scope.ServiceProvider, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Seed işlemi başarısız");
+        }
+    }
+
+    private async Task SeedSettingsAsync(MongoContext db, CancellationToken ct)
+    {
+        if (await db.Settings.Find(x => x.Id == AppSettings.GlobalId).AnyAsync(ct)) return;
+        var settings = new AppSettings
+        {
+            ChatModel = configuration["CHAT_MODEL"] ?? "qwen2.5:7b",
+            EmbedModel = configuration["EMBED_MODEL"] ?? "bge-m3",
+        };
+        await db.Settings.InsertOneAsync(settings, cancellationToken: ct);
+        logger.LogInformation("Varsayılan ayarlar oluşturuldu");
+    }
+
+    private async Task SeedPromptsAsync(MongoContext db, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_opt.PromptsDir) || !Directory.Exists(_opt.PromptsDir)) return;
+        if (await db.Prompts.Find(FilterDefinition<PromptTemplate>.Empty).AnyAsync(ct)) return;
+
+        var templates = new List<PromptTemplate>();
+        foreach (var file in Directory.EnumerateFiles(_opt.PromptsDir, "*.*", SearchOption.AllDirectories)
+                     .Where(f => f.EndsWith(".txt") || f.EndsWith(".json")))
+        {
+            var relative = Path.GetRelativePath(_opt.PromptsDir, file);
+            var dir = Path.GetDirectoryName(relative);
+            templates.Add(new PromptTemplate
+            {
+                Version = string.IsNullOrEmpty(dir) ? "shared" : dir,
+                Name = Path.GetFileNameWithoutExtension(file),
+                Content = await File.ReadAllTextAsync(file, ct),
+            });
+        }
+        if (templates.Count > 0)
+        {
+            await db.Prompts.InsertManyAsync(templates, cancellationToken: ct);
+            logger.LogInformation("{Count} prompt şablonu yüklendi", templates.Count);
+        }
+    }
+
+    private async Task SeedBannedWordsAsync(MongoContext db, CancellationToken ct)
+    {
+        if (_opt.DefaultBannedWords.Count == 0) return;
+        if (await db.BannedWords.Find(FilterDefinition<BannedWord>.Empty).AnyAsync(ct)) return;
+        await db.BannedWords.InsertManyAsync(
+            _opt.DefaultBannedWords.Distinct().Select(w => new BannedWord { Word = w.Trim().ToLowerInvariant() }),
+            cancellationToken: ct);
+        logger.LogInformation("{Count} varsayılan yasaklı kelime yüklendi", _opt.DefaultBannedWords.Count);
+    }
+
+    private async Task SeedDocumentsAsync(IServiceProvider sp, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_opt.KnowledgeBaseDir) || !Directory.Exists(_opt.KnowledgeBaseDir)) return;
+
+        var db = sp.GetRequiredService<MongoContext>();
+        var existing = (await db.Documents.Find(FilterDefinition<KbDocument>.Empty)
+            .Project(x => x.FileName).ToListAsync(ct)).ToHashSet();
+        var pending = Directory.EnumerateFiles(_opt.KnowledgeBaseDir, "*.pdf")
+            .Where(f => !existing.Contains(Path.GetFileName(f)))
+            .OrderBy(f => f)
+            .ToList();
+        if (pending.Count == 0) return;
+
+        var ai = sp.GetRequiredService<AiServiceClient>();
+        logger.LogInformation("{Count} doküman yüklenecek; YZ servisi bekleniyor…", pending.Count);
+        var deadline = DateTime.UtcNow.AddSeconds(_opt.AiWaitSeconds);
+        while (!await ai.IsHealthyAsync(ct))
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                logger.LogWarning("YZ servisi {Seconds} sn içinde hazır olmadı; dokümanlar backoffice'ten yüklenebilir", _opt.AiWaitSeconds);
+                return;
+            }
+            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+        }
+
+        var documents = sp.GetRequiredService<DocumentService>();
+        foreach (var path in pending)
+        {
+            await using var stream = File.OpenRead(path);
+            try
+            {
+                var doc = await documents.UploadAsync(Path.GetFileName(path), stream, "seed", ct);
+                logger.LogInformation("Seed: {File} → {Status}", doc.FileName, doc.Status);
+            }
+            catch (DuplicateDocumentException) { }
+        }
+    }
+
+    private async Task RetryAsync(Func<Task> action, string what, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { await action(); return; }
+            catch (Exception ex) when (attempt < 30 && !ct.IsCancellationRequested)
+            {
+                logger.LogWarning("{What} denemesi {Attempt} başarısız: {Message}", what, attempt, ex.Message);
+                await Task.Delay(TimeSpan.FromSeconds(2), ct);
+            }
+        }
+    }
+}

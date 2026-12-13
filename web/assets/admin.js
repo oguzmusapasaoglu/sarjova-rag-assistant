@@ -1,0 +1,530 @@
+(() => {
+  "use strict";
+
+  const API = "/api/admin";
+  const $view = document.getElementById("view");
+  const $modal = document.getElementById("modal");
+
+  // ---------------------------------------------------------------------
+  // Yardımcılar
+  // ---------------------------------------------------------------------
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtDate = d => d ? new Date(d).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) : "—";
+  const fmtSize = b => b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+  const fmtMs = ms => ms == null ? "—" : ms >= 1000 ? `${(ms / 1000).toFixed(1)} sn` : `${Math.round(ms)} ms`;
+
+  function toast(message, type = "") {
+    const el = document.createElement("div");
+    el.className = `toast ${type}`;
+    el.textContent = message;
+    document.getElementById("toasts").appendChild(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+
+  async function api(path, options = {}) {
+    const init = { ...options, headers: { ...(options.headers || {}) } };
+    if (options.json !== undefined) {
+      init.body = JSON.stringify(options.json);
+      init.headers["Content-Type"] = "application/json";
+    }
+    const resp = await fetch(path.startsWith("/") ? path : `${API}/${path}`, init);
+    if (resp.status === 204) return null;
+    const body = await resp.json().catch(() => null);
+    if (!resp.ok) throw new Error(body?.error || `İstek başarısız (${resp.status})`);
+    return body;
+  }
+
+  function openModal(title, html) {
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalBody").innerHTML = html;
+    $modal.showModal();
+  }
+  document.getElementById("modalClose").addEventListener("click", () => $modal.close());
+  $modal.addEventListener("click", e => { if (e.target === $modal) $modal.close(); });
+
+  const answerTypeBadge = t => ({
+    answered: '<span class="badge ok">cevaplandı</span>',
+    no_info: '<span class="badge warn">bilgi yok</span>',
+    out_of_scope: '<span class="badge">kapsam dışı</span>',
+    blocked: '<span class="badge danger">engellendi</span>',
+    error: '<span class="badge danger">hata</span>',
+  }[t] || `<span class="badge">${esc(t || "—")}</span>`);
+
+  const statusBadge = s => ({
+    Ready: '<span class="badge ok">Hazır</span>',
+    Processing: '<span class="badge warn">İşleniyor</span>',
+    Failed: '<span class="badge danger">Hata</span>',
+  }[s] || esc(s));
+
+  function header(title, lead) {
+    return `<h1>${esc(title)}</h1><p class="lead">${lead}</p>`;
+  }
+
+  function loading() { $view.innerHTML = '<div class="card"><span class="spinner"></span> Yükleniyor…</div>'; }
+
+  function pager(total, skip, take, onPage) {
+    const el = document.createElement("div");
+    el.className = "pager";
+    const from = total === 0 ? 0 : skip + 1, to = Math.min(skip + take, total);
+    el.innerHTML = `<span>${from}–${to} / ${total}</span>
+      <button class="btn small" ${skip === 0 ? "disabled" : ""} data-dir="-1">‹ Önceki</button>
+      <button class="btn small" ${to >= total ? "disabled" : ""} data-dir="1">Sonraki ›</button>`;
+    el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => onPage(skip + (+b.dataset.dir) * take)));
+    return el;
+  }
+
+  // ---------------------------------------------------------------------
+  // Panel
+  // ---------------------------------------------------------------------
+  async function viewPanel() {
+    loading();
+    const s = await api("stats");
+    const types = s.answersByType || {};
+    const stat = (label, value, sub = "") => `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+    $view.innerHTML = header("Panel", "Sistemin genel durumu.") + `
+      <div class="stats">
+        ${stat("YZ servisi", s.aiServiceHealthy ? '<span class="badge ok">Çalışıyor</span>' : '<span class="badge danger">Erişilemiyor</span>', `Model: ${esc(s.chatModel)}`)}
+        ${stat("Aktif prompt", esc(s.activePromptVersion), `Yapılandırma sürümü: ${s.configVersion}`)}
+        ${stat("Dokümanlar", s.documents, s.documentsFailed ? `<span style="color:var(--danger)">${s.documentsFailed} hatalı</span>` : "hepsi hazır")}
+        ${stat("Chunk'lar", `${s.chunksActive} / ${s.chunks}`, s.chunksWithoutEmbedding ? `${s.chunksWithoutEmbedding} chunk'ın embedding'i yok` : "aktif / toplam")}
+        ${stat("Manuel SSS", s.faqs)}
+        ${stat("Yasaklı kelime", s.bannedWords)}
+        ${stat("Konuşmalar", s.conversations, `${s.answers} cevap`)}
+        ${stat("Ortalama yanıt süresi", fmtMs(s.avgLatencyMs))}
+        ${stat("Geri bildirim", `👍 ${s.feedbackPositive} &nbsp; 👎 ${s.feedbackNegative}`)}
+      </div>
+      <div class="card">
+        <h2>Cevap türleri</h2>
+        <table><thead><tr><th>Tür</th><th>Adet</th></tr></thead><tbody>
+          ${Object.keys(types).length ? Object.entries(types).map(([k, v]) => `<tr><td>${answerTypeBadge(k)}</td><td>${v}</td></tr>`).join("")
+            : '<tr><td colspan="2" class="empty-row">Henüz konuşma yok.</td></tr>'}
+        </tbody></table>
+      </div>`;
+  }
+
+  // ---------------------------------------------------------------------
+  // Dokümanlar
+  // ---------------------------------------------------------------------
+  async function viewDocuments() {
+    loading();
+    const docs = await api("documents");
+    $view.innerHTML = header("Dokümanlar", "Bilgi tabanındaki PDF'ler. Yüklenen PDF otomatik olarak chunk'lara ayrılır ve embedding'i çıkarılır.") + `
+      <div class="card">
+        <div class="dropzone" id="drop">PDF dosyalarını buraya sürükleyin veya <b>seçmek için tıklayın</b>
+          <input type="file" id="file" accept="application/pdf" multiple hidden></div>
+        <div id="uploadStatus" style="margin-top:10px;font-size:14px"></div>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>Dosya</th><th>Başlık</th><th>Kod</th><th>Durum</th><th>Chunk</th><th>Boyut</th><th>İşlendi</th><th></th></tr></thead>
+        <tbody>${docs.length ? docs.map(d => `
+          <tr>
+            <td class="mono">${esc(d.fileName)}</td>
+            <td>${esc(d.title || "—")}</td>
+            <td class="mono">${esc(d.docCode || "—")}</td>
+            <td>${statusBadge(d.status)}${d.error ? `<div class="hint" style="color:var(--danger);font-size:12px">${esc(d.error)}</div>` : ""}</td>
+            <td>${d.chunkCount}</td>
+            <td>${fmtSize(d.sizeBytes)}</td>
+            <td>${fmtDate(d.processedAt)}</td>
+            <td class="actions">
+              <a class="btn small" href="${API}/documents/${d.id}/file" target="_blank">PDF</a>
+              <button class="btn small" data-act="chunks" data-id="${d.id}">Chunk'lar</button>
+              <button class="btn small" data-act="reprocess" data-id="${d.id}">Yeniden işle</button>
+              <button class="btn small danger" data-act="delete" data-id="${d.id}" data-name="${esc(d.fileName)}">Sil</button>
+            </td>
+          </tr>`).join("") : '<tr><td colspan="8" class="empty-row">Henüz doküman yok.</td></tr>'}
+        </tbody></table>
+      </div>`;
+
+    const drop = document.getElementById("drop"), input = document.getElementById("file");
+    drop.addEventListener("click", () => input.click());
+    drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("drag"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+    drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("drag"); upload([...e.dataTransfer.files]); });
+    input.addEventListener("change", () => upload([...input.files]));
+
+    $view.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async () => {
+      const id = b.dataset.id;
+      if (b.dataset.act === "chunks") { location.hash = `chunks?doc=${id}`; return; }
+      if (b.dataset.act === "delete" && !confirm(`"${b.dataset.name}" ve tüm chunk'ları silinsin mi?`)) return;
+      b.disabled = true;
+      try {
+        if (b.dataset.act === "reprocess") { const d = await api(`documents/${id}/reprocess`, { method: "POST" }); toast(`${d.fileName}: ${d.chunkCount} chunk`, "success"); }
+        if (b.dataset.act === "delete") { await api(`documents/${id}`, { method: "DELETE" }); toast("Doküman silindi.", "success"); }
+        viewDocuments();
+      } catch (err) { toast(err.message, "error"); b.disabled = false; }
+    }));
+  }
+
+  async function upload(files) {
+    const status = document.getElementById("uploadStatus");
+    for (const file of files) {
+      status.innerHTML = `<span class="spinner"></span> ${esc(file.name)} yükleniyor ve işleniyor…`;
+      const form = new FormData();
+      form.append("file", file);
+      try {
+        const d = await api("documents", { method: "POST", body: form });
+        toast(`${d.fileName}: ${d.status === "Ready" ? d.chunkCount + " chunk oluşturuldu" : "işlenemedi"}`, d.status === "Ready" ? "success" : "error");
+      } catch (err) { toast(`${file.name}: ${err.message}`, "error"); }
+    }
+    status.textContent = "";
+    viewDocuments();
+  }
+
+  // ---------------------------------------------------------------------
+  // Chunk'lar
+  // ---------------------------------------------------------------------
+  const chunkState = { doc: "", q: "", active: "", skip: 0, take: 25 };
+
+  async function viewChunks(params) {
+    if (params.has("doc")) { chunkState.doc = params.get("doc"); chunkState.skip = 0; }
+    loading();
+    const docs = await api("documents");
+    $view.innerHTML = header("Chunk'lar", "Dokümanlardan çıkarılan parçalar. Pasif yapılan chunk aramaya girmez (silinmez).") + `
+      <div class="toolbar">
+        <select class="select" id="fDoc"><option value="">Tüm dokümanlar</option>
+          ${docs.map(d => `<option value="${d.id}" ${d.id === chunkState.doc ? "selected" : ""}>${esc(d.title || d.fileName)}</option>`).join("")}</select>
+        <select class="select" id="fActive">
+          <option value="">Aktif + pasif</option>
+          <option value="true" ${chunkState.active === "true" ? "selected" : ""}>Sadece aktif</option>
+          <option value="false" ${chunkState.active === "false" ? "selected" : ""}>Sadece pasif</option></select>
+        <input class="input" id="fQ" placeholder="Metinde ara…" value="${esc(chunkState.q)}">
+        <button class="btn" id="fGo">Filtrele</button>
+      </div>
+      <div class="card" id="chunkCard"><span class="spinner"></span></div>`;
+
+    const apply = () => {
+      chunkState.doc = document.getElementById("fDoc").value;
+      chunkState.active = document.getElementById("fActive").value;
+      chunkState.q = document.getElementById("fQ").value;
+      chunkState.skip = 0; loadChunks();
+    };
+    document.getElementById("fGo").addEventListener("click", apply);
+    document.getElementById("fDoc").addEventListener("change", apply);
+    document.getElementById("fActive").addEventListener("change", apply);
+    document.getElementById("fQ").addEventListener("keydown", e => { if (e.key === "Enter") apply(); });
+    loadChunks();
+  }
+
+  async function loadChunks() {
+    const card = document.getElementById("chunkCard");
+    const qs = new URLSearchParams({ skip: chunkState.skip, take: chunkState.take });
+    if (chunkState.doc) qs.set("documentId", chunkState.doc);
+    if (chunkState.q) qs.set("q", chunkState.q);
+    if (chunkState.active) qs.set("active", chunkState.active);
+    const { total, items } = await api(`chunks?${qs}`);
+    card.innerHTML = `<table><thead><tr><th>Chunk</th><th>Doküman / Bölüm</th><th>İçerik</th><th>Karakter</th><th>Embedding</th><th>Aktif</th><th></th></tr></thead><tbody>
+      ${items.length ? items.map(c => `
+        <tr class="${c.active ? "" : "inactive"}">
+          <td class="mono">${esc(c.chunkKey)}</td>
+          <td><b>${esc(c.docTitle)}</b><br><span style="color:var(--muted)">${esc(c.section)}</span></td>
+          <td class="clip">${esc(c.text)}</td>
+          <td>${c.charCount}</td>
+          <td>${c.hasEmbedding ? '<span class="badge ok">var</span>' : '<span class="badge warn">yok</span>'}</td>
+          <td><input type="checkbox" data-toggle="${c.id}" ${c.active ? "checked" : ""}></td>
+          <td class="actions"><button class="btn small" data-show="${c.id}">Görüntüle</button></td>
+        </tr>`).join("") : '<tr><td colspan="7" class="empty-row">Kayıt yok.</td></tr>'}
+      </tbody></table>`;
+    card.appendChild(pager(total, chunkState.skip, chunkState.take, s => { chunkState.skip = s; loadChunks(); }));
+
+    card.querySelectorAll("[data-toggle]").forEach(cb => cb.addEventListener("change", async () => {
+      try {
+        await api(`chunks/${cb.dataset.toggle}`, { method: "PATCH", json: { active: cb.checked } });
+        cb.closest("tr").classList.toggle("inactive", !cb.checked);
+        toast(cb.checked ? "Chunk aktif edildi." : "Chunk pasif yapıldı.", "success");
+      } catch (err) { cb.checked = !cb.checked; toast(err.message, "error"); }
+    }));
+    card.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", async () => {
+      const c = await api(`chunks/${b.dataset.show}`);
+      openModal(c.chunkKey, `
+        <p style="margin-top:0"><b>${esc(c.docTitle)}</b> — ${esc(c.section)} · sayfa ${c.page} · ${c.charCount} karakter
+          · ${c.active ? '<span class="badge ok">aktif</span>' : '<span class="badge">pasif</span>'}
+          · embedding ${c.hasEmbedding ? '<span class="badge ok">var</span>' : '<span class="badge warn">yok</span>'}</p>
+        <h4>Embedding'e ve aramaya giden metin</h4>
+        <pre class="block">${esc(c.embedText)}</pre>
+        <h4>Metadata</h4>
+        <pre class="block">${esc(JSON.stringify(c.metadata, null, 2))}</pre>`);
+    }));
+  }
+
+  // ---------------------------------------------------------------------
+  // Manuel SSS
+  // ---------------------------------------------------------------------
+  async function viewFaqs(params) {
+    loading();
+    const faqs = await api("faqs");
+    const prefill = params.get("q") || "";
+    $view.innerHTML = header("Manuel SSS", "Elle girilen soru-cevaplar. Dokümanlardan bağımsız, ayrı bir kaynak olarak aramaya girer (kaynak: SSS).") + `
+      <div class="card">
+        <h2 id="faqFormTitle">Yeni SSS</h2>
+        <input type="hidden" id="faqId">
+        <div class="field"><label>Soru</label><input class="input" id="faqQ" value="${esc(prefill)}"></div>
+        <div class="field" style="margin-top:10px"><label>Cevap</label><textarea class="textarea" id="faqA" style="font-family:inherit;font-size:14px"></textarea></div>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="faqActive" checked> Aktif</label>
+        <div class="form-actions">
+          <button class="btn primary" id="faqSave">Kaydet</button>
+          <button class="btn" id="faqCancel" hidden>Vazgeç</button>
+        </div>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>Soru</th><th>Cevap</th><th>Durum</th><th>Güncellendi</th><th></th></tr></thead><tbody>
+          ${faqs.length ? faqs.map(f => `
+            <tr class="${f.active ? "" : "inactive"}">
+              <td><b>${esc(f.question)}</b></td>
+              <td class="clip">${esc(f.answer)}</td>
+              <td>${f.active ? '<span class="badge ok">aktif</span>' : '<span class="badge">pasif</span>'}
+                  ${f.hasEmbedding ? "" : ' <span class="badge warn">embedding yok</span>'}</td>
+              <td>${fmtDate(f.updatedAt)}</td>
+              <td class="actions">
+                <button class="btn small" data-edit="${f.id}">Düzenle</button>
+                <button class="btn small danger" data-del="${f.id}">Sil</button>
+              </td>
+            </tr>`).join("") : '<tr><td colspan="5" class="empty-row">Henüz SSS yok.</td></tr>'}
+        </tbody></table>
+      </div>`;
+
+    const reset = () => {
+      ["faqId", "faqQ", "faqA"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("faqActive").checked = true;
+      document.getElementById("faqFormTitle").textContent = "Yeni SSS";
+      document.getElementById("faqCancel").hidden = true;
+    };
+    document.getElementById("faqCancel").addEventListener("click", reset);
+    document.getElementById("faqSave").addEventListener("click", async e => {
+      const id = document.getElementById("faqId").value;
+      const body = { question: document.getElementById("faqQ").value, answer: document.getElementById("faqA").value, active: document.getElementById("faqActive").checked };
+      e.target.disabled = true;
+      try {
+        await api(id ? `faqs/${id}` : "faqs", { method: id ? "PUT" : "POST", json: body });
+        toast("SSS kaydedildi.", "success");
+        if (prefill) history.replaceState(null, "", "#faqs");
+        viewFaqs(new URLSearchParams());
+      } catch (err) { toast(err.message, "error"); e.target.disabled = false; }
+    });
+    $view.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => {
+      const f = faqs.find(x => x.id === b.dataset.edit);
+      document.getElementById("faqId").value = f.id;
+      document.getElementById("faqQ").value = f.question;
+      document.getElementById("faqA").value = f.answer;
+      document.getElementById("faqActive").checked = f.active;
+      document.getElementById("faqFormTitle").textContent = "SSS düzenle";
+      document.getElementById("faqCancel").hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }));
+    $view.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("Bu SSS silinsin mi?")) return;
+      try { await api(`faqs/${b.dataset.del}`, { method: "DELETE" }); toast("SSS silindi.", "success"); viewFaqs(new URLSearchParams()); }
+      catch (err) { toast(err.message, "error"); }
+    }));
+  }
+
+  // ---------------------------------------------------------------------
+  // Yasaklı kelimeler
+  // ---------------------------------------------------------------------
+  async function viewBanned() {
+    loading();
+    const [words, settings] = await Promise.all([api("banned-words"), api("settings")]);
+    $view.innerHTML = header("Yasaklı kelimeler",
+      `Kullanıcı mesajında ve asistan cevabında aranır. Bulunduğunda yapılacak işlem: <b>${settings.bannedWordAction === "Mask" ? "kelimeyi maskele (***)" : "mesajı reddet"}</b> (Ayarlar'dan değiştirilebilir).`) + `
+      <div class="card">
+        <div class="toolbar">
+          <input class="input" id="wordInput" placeholder="Yeni kelime…" style="min-width:260px">
+          <button class="btn primary" id="wordAdd">Ekle</button>
+        </div>
+        <div class="words">${words.length ? words.map(w => `<span class="word">${esc(w.word)}<button title="Sil" data-del="${w.id}">×</button></span>`).join("")
+          : '<span style="color:var(--muted)">Liste boş.</span>'}</div>
+      </div>`;
+    const add = async () => {
+      const input = document.getElementById("wordInput");
+      if (!input.value.trim()) return;
+      try { await api("banned-words", { method: "POST", json: { word: input.value } }); toast("Kelime eklendi.", "success"); viewBanned(); }
+      catch (err) { toast(err.message, "error"); }
+    };
+    document.getElementById("wordAdd").addEventListener("click", add);
+    document.getElementById("wordInput").addEventListener("keydown", e => { if (e.key === "Enter") add(); });
+    $view.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+      try { await api(`banned-words/${b.dataset.del}`, { method: "DELETE" }); viewBanned(); }
+      catch (err) { toast(err.message, "error"); }
+    }));
+  }
+
+  // ---------------------------------------------------------------------
+  // Promptlar
+  // ---------------------------------------------------------------------
+  let promptTab = null;
+  const promptNames = { system: "Sistem promptu", answer: "Cevap şablonu", router: "Router (sınıflandırma + soru yeniden yazma)", fewshot: "Few-shot örnekleri (JSON)", judge: "Değerlendirme hakemi (LLM-as-judge)" };
+
+  async function viewPrompts() {
+    loading();
+    const [prompts, settings] = await Promise.all([api("prompts"), api("settings")]);
+    const versions = [...new Set(prompts.map(p => p.version))].sort();
+    if (!promptTab || !versions.includes(promptTab)) promptTab = settings.activePromptVersion;
+
+    $view.innerHTML = header("Promptlar",
+      `Değişiklikler kaydedildiği anda YZ servisine bildirilir. Aktif sürüm: <span class="badge brand">${esc(settings.activePromptVersion)}</span> (Ayarlar'dan değiştirilir). Değişkenler: <span class="mono">{{context}} {{question}} {{history}} {{canary}}</span>`) + `
+      <div class="tabs">${versions.map(v => `<button data-tab="${v}" class="${v === promptTab ? "active" : ""}">${v === "shared" ? "ortak" : v}${v === settings.activePromptVersion ? " ●" : ""}</button>`).join("")}</div>
+      ${prompts.filter(p => p.version === promptTab).map(p => `
+        <div class="card">
+          <h2>${esc(promptNames[p.name] || p.name)} <span class="mono" style="color:var(--muted);font-weight:400">${esc(p.version)}/${esc(p.name)}</span></h2>
+          <textarea class="textarea" data-v="${esc(p.version)}" data-n="${esc(p.name)}" rows="${Math.min(28, Math.max(6, p.content.split("\n").length + 1))}">${esc(p.content)}</textarea>
+          <div class="form-actions"><button class="btn primary" data-save="${esc(p.version)}/${esc(p.name)}">Kaydet</button>
+          <span style="font-size:12px;color:var(--muted);align-self:center">Son güncelleme: ${fmtDate(p.updatedAt)}</span></div>
+        </div>`).join("") || '<div class="card">Bu sürümde şablon yok.</div>'}`;
+
+    $view.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { promptTab = b.dataset.tab; viewPrompts(); }));
+    $view.querySelectorAll("[data-save]").forEach(b => b.addEventListener("click", async () => {
+      const [v, n] = b.dataset.save.split("/");
+      const content = $view.querySelector(`textarea[data-v="${v}"][data-n="${n}"]`).value;
+      b.disabled = true;
+      try { await api(`prompts/${v}/${n}`, { method: "PUT", json: { content } }); toast(`${v}/${n} kaydedildi.`, "success"); }
+      catch (err) { toast(err.message, "error"); }
+      b.disabled = false;
+    }));
+  }
+
+  // ---------------------------------------------------------------------
+  // Ayarlar
+  // ---------------------------------------------------------------------
+  async function viewSettings() {
+    loading();
+    const [s, prompts] = await Promise.all([api("settings"), api("prompts")]);
+    const versions = [...new Set(prompts.map(p => p.version))].filter(v => v !== "shared").sort();
+    const field = (label, control, hint = "") => `<div class="field"><label>${label}</label>${control}${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+    const opt = (value, current, text) => `<option value="${value}" ${value === current ? "selected" : ""}>${text}</option>`;
+
+    $view.innerHTML = header("Ayarlar", `Kaydedildiğinde YZ servisi önbelleğini yeniler. Yapılandırma sürümü: <b>${s.configVersion}</b> · son değişiklik ${fmtDate(s.updatedAt)}`) + `
+      <div class="card">
+        <h2>Prompt ve model</h2>
+        <div class="form-grid">
+          ${field("Aktif prompt sürümü", `<select class="select" id="sPrompt">${versions.map(v => opt(v, s.activePromptVersion, v)).join("")}</select>`, "v1: naive · v2: yapılandırılmış · v3: few-shot + router")}
+          ${field("Sohbet modeli (Ollama)", `<input class="input" id="sModel" value="${esc(s.chatModel)}">`, "Modelin Ollama'da indirilmiş olması gerekir.")}
+          ${field("Temperature", `<input class="input" id="sTemp" type="number" min="0" max="2" step="0.05" value="${s.temperature}">`, "0 = tutarlı, yüksek = yaratıcı. Destek için düşük önerilir.")}
+          ${field("Embedding modeli", `<input class="input" value="${esc(s.embedModel)}" disabled>`, "Değişirse tüm vektörler yeniden hesaplanmalı; bu yüzden panelden değiştirilemez.")}
+        </div>
+      </div>
+      <div class="card">
+        <h2>Arama (retrieval)</h2>
+        <div class="form-grid">
+          ${field("Getirilecek chunk sayısı (top_k)", `<input class="input" id="sTopK" type="number" min="1" max="20" value="${s.topK}">`)}
+          ${field("Arama modu", `<select class="select" id="sMode">${opt("Hybrid", s.retrievalMode, "Hibrit (vektör + BM25)")}${opt("Vector", s.retrievalMode, "Sadece vektör")}${opt("Bm25", s.retrievalMode, "Sadece BM25 (kelime)")}</select>`)}
+          ${field("Benzerlik eşiği", `<input class="input" id="sThr" type="number" min="0" max="1" step="0.01" value="${s.similarityThreshold}">`, "En iyi sonuç bunun altındaysa model çağrılmadan \"bilgi bulamadım\" denir. 0 = kapalı.")}
+          ${field("Hatırlanacak tur sayısı", `<input class="input" id="sHist" type="number" min="0" max="10" value="${s.historyTurns}">`, "Takip soruları için son N soru-cevap modele gönderilir.")}
+        </div>
+      </div>
+      <div class="card">
+        <h2>Filtre</h2>
+        <div class="form-grid">
+          ${field("Yasaklı kelime bulunursa", `<select class="select" id="sBan">${opt("Reject", s.bannedWordAction, "Mesajı reddet")}${opt("Mask", s.bannedWordAction, "Kelimeyi maskele (***)")}</select>`)}
+        </div>
+        <div class="form-actions"><button class="btn primary" id="sSave">Kaydet</button></div>
+      </div>`;
+
+    document.getElementById("sSave").addEventListener("click", async e => {
+      const body = {
+        ...s,
+        activePromptVersion: document.getElementById("sPrompt").value,
+        chatModel: document.getElementById("sModel").value.trim(),
+        temperature: +document.getElementById("sTemp").value,
+        topK: +document.getElementById("sTopK").value,
+        retrievalMode: document.getElementById("sMode").value,
+        similarityThreshold: +document.getElementById("sThr").value,
+        historyTurns: +document.getElementById("sHist").value,
+        bannedWordAction: document.getElementById("sBan").value,
+      };
+      e.target.disabled = true;
+      try { await api("settings", { method: "PUT", json: body }); toast("Ayarlar kaydedildi.", "success"); viewSettings(); }
+      catch (err) { toast(err.message, "error"); e.target.disabled = false; }
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Konuşmalar ve cevap kayıtları
+  // ---------------------------------------------------------------------
+  const convState = { skip: 0, take: 25 };
+
+  async function viewConversations() {
+    loading();
+    const { total, items } = await api(`conversations?skip=${convState.skip}&take=${convState.take}`);
+    $view.innerHTML = header("Konuşmalar", "Sohbet ekranından gelen tüm konuşmalar. Detayda her cevabın teknik bilgileri görünür.") + `
+      <div class="card" id="convCard">
+        <table><thead><tr><th>Başlık (ilk soru)</th><th>Mesaj</th><th>Başladı</th><th>Son mesaj</th><th></th></tr></thead><tbody>
+          ${items.length ? items.map(c => `<tr>
+            <td>${esc(c.title)}</td><td>${c.messageCount}</td><td>${fmtDate(c.createdAt)}</td><td>${fmtDate(c.updatedAt)}</td>
+            <td class="actions"><button class="btn small" data-open="${c.id}">Detay</button></td></tr>`).join("")
+            : '<tr><td colspan="5" class="empty-row">Henüz konuşma yok.</td></tr>'}
+        </tbody></table>
+      </div>`;
+    document.getElementById("convCard").appendChild(pager(total, convState.skip, convState.take, s => { convState.skip = s; viewConversations(); }));
+    $view.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openConversation(b.dataset.open)));
+  }
+
+  async function openConversation(id) {
+    const { conversation, messages } = await api(`conversations/${id}`);
+    openModal(conversation.title, messages.map(m => `
+      <div class="conv-msg ${m.role}">
+        <div class="head"><b>${m.role === "user" ? "Kullanıcı" : "Asistan"}</b> · ${fmtDate(m.createdAt)}
+          ${m.role === "assistant" ? `${answerTypeBadge(m.answerType)} ${m.promptVersion ? `<span class="badge brand">${esc(m.promptVersion)}</span>` : ""}
+          ${m.feedback === 1 ? "👍" : m.feedback === -1 ? "👎" : ""}` : ""}</div>
+        <div class="text">${esc(m.content)}</div>
+        ${m.role === "assistant" ? `<div class="tech">
+          Süre: ${fmtMs(m.latencyMs)} · Niyet: ${esc(m.intent || "—")} · Model: ${esc(m.model || "—")}
+          ${m.filterReason ? `· Filtre/hata: ${esc(m.filterReason)}` : ""}
+          ${m.sources?.length ? `<br>Kaynaklar: ${m.sources.map(s => `<span class="mono">${esc(s.chunkKey)}</span>`).join(", ")}` : ""}
+          ${m.retrieved?.length ? `<br>Bulunan chunk'lar: ${m.retrieved.map(r => `<span class="mono">${esc(r.chunkKey)} (${r.score.toFixed(3)})</span>`).join(", ")}` : ""}
+        </div>` : ""}
+      </div>`).join(""));
+  }
+
+  async function viewAnswers(type, title, lead, withFaqButton) {
+    loading();
+    const { total, items } = await api(`answers?type=${type}&take=100`);
+    $view.innerHTML = header(title, lead) + `
+      <div class="card">
+        <table><thead><tr><th>Soru</th><th>Cevap</th><th>Tür</th><th>Tarih</th><th></th></tr></thead><tbody>
+          ${items.length ? items.map(m => `<tr>
+            <td><b>${esc(m.userQuestion || "—")}</b></td>
+            <td class="clip">${esc(m.content)}${m.filterReason ? `<br><span style="font-size:12px;color:var(--muted)">${esc(m.filterReason)}</span>` : ""}</td>
+            <td>${answerTypeBadge(m.answerType)}</td>
+            <td>${fmtDate(m.createdAt)}</td>
+            <td class="actions">
+              ${withFaqButton ? `<button class="btn small" data-faq="${esc(m.userQuestion || "")}">SSS'ye ekle</button>` : ""}
+              <button class="btn small" data-open="${m.conversationId}">Konuşma</button>
+            </td></tr>`).join("")
+            : '<tr><td colspan="5" class="empty-row">Kayıt yok.</td></tr>'}
+        </tbody></table>
+        <div class="pager">Toplam ${total} kayıt${total > items.length ? ` (son ${items.length} gösteriliyor)` : ""}</div>
+      </div>`;
+    $view.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openConversation(b.dataset.open)));
+    $view.querySelectorAll("[data-faq]").forEach(b => b.addEventListener("click", () => {
+      location.hash = `faqs?q=${encodeURIComponent(b.dataset.faq)}`;
+    }));
+  }
+
+  // ---------------------------------------------------------------------
+  // Yönlendirme
+  // ---------------------------------------------------------------------
+  const views = {
+    panel: viewPanel,
+    documents: viewDocuments,
+    chunks: viewChunks,
+    faqs: viewFaqs,
+    banned: viewBanned,
+    prompts: viewPrompts,
+    settings: viewSettings,
+    conversations: viewConversations,
+    unanswered: () => viewAnswers("no_info", "Cevaplanamayan sorular",
+      "Asistanın bilgi tabanında cevap bulamadığı sorular. Bilgi tabanındaki eksikleri gösterir; buradan doğrudan SSS ekleyebilirsiniz.", true),
+    filtered: () => viewAnswers("blocked,out_of_scope", "Filtrelenen mesajlar",
+      "Yasaklı kelime, prompt injection veya kapsam dışı olduğu için cevaplanmayan mesajlar.", false),
+  };
+
+  async function route() {
+    const [name, query] = (location.hash.slice(1) || "panel").split("?");
+    const view = views[name] ? name : "panel";
+    document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.view === view));
+    try { await views[view](new URLSearchParams(query || "")); }
+    catch (err) { $view.innerHTML = `<div class="card" style="color:var(--danger)">Hata: ${esc(err.message)}</div>`; }
+  }
+
+  window.addEventListener("hashchange", route);
+  route();
+})();
