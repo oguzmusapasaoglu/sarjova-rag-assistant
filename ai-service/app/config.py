@@ -39,14 +39,10 @@ class Settings:
     # Pencere dolarsa Ollama promptun BAŞINI (sistem mesajını) sessizce keser — kurallar kaybolur.
     chat_num_ctx: int = int(os.getenv("CHAT_NUM_CTX", "8192"))
 
-    # Cevap üretimini (router + cevap) yapan sağlayıcı: "ollama" (yerel) veya "gemini" (bulut).
-    # Embedding her durumda Ollama'da (bge-m3) kalır: değişirse tüm chunk vektörleri yeniden hesaplanmalı.
-    llm_provider: str = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
-    # Gemini (LLM_PROVIDER=gemini): anahtar .env'den gelir, git'e girmez. https://aistudio.google.com/apikey
+    # Gemini: hangi sağlayıcının ve modelin kullanılacağı backoffice'ten (Ayarlar) seçilir.
+    # Burada sadece GİZLİ olan anahtar var: .env'den gelir, git'e ve veritabanına girmez.
+    # https://aistudio.google.com/apikey
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
-    # Ana model yoğunsa (503) veya kotası dolduysa (429) kullanılacak yedek model
-    gemini_fallback_model: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
     # Düşünme seviyesi: minimal | low | medium | high (düşük = hızlı ve az token)
     gemini_thinking_level: str = os.getenv("GEMINI_THINKING_LEVEL", "low")
     gemini_timeout: float = float(os.getenv("GEMINI_TIMEOUT", "60"))

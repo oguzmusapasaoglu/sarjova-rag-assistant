@@ -255,6 +255,8 @@ def main() -> None:
     p.add_argument("--ids", default="", help="Sadece bu sorular (virgülle)")
     p.add_argument("--threshold", type=float, default=None, help="Benzerlik eşiği (değerlendirme süresince)")
     p.add_argument("--retrieval-mode", default=None, choices=["Hybrid", "Vector", "Bm25"])
+    p.add_argument("--provider", default=None, choices=["ollama", "gemini"],
+                   help="Cevap üretimi sağlayıcısı (değerlendirme süresince; varsayılan: backoffice ayarı)")
     p.add_argument("--judge", action="store_true", help="LLM hakem puanlarını da hesapla")
     p.add_argument("--timeout", type=float, default=600, help="Soru başına süre sınırı (sn)")
     p.add_argument("--delay", type=float, default=None,
@@ -281,9 +283,14 @@ def main() -> None:
     log(f"- YZ servisi: önbellek {'hazır' if health.get('cache_loaded') else 'YÜKLENMEDİ'}, "
         f"{health.get('chunks')} chunk, embedding eksik: {(health.get('embeddings') or {}).get('missing')}")
     llm_info = health.get("llm") or {"provider": "ollama"}
-    provider = llm_info.get("provider", "ollama")
-    log(f"- Cevap üretimi: {provider}" + (f" ({', '.join(llm_info.get('models') or [])})" if provider == "gemini" else
-                                         f" ({original.get('chatModel')})"))
+    provider = (args.provider or original.get("llmProvider") or "Ollama").lower()
+    models = ([original.get("geminiModel"), original.get("geminiFallbackModel")] if provider == "gemini"
+              else [original.get("chatModel")])
+    llm_info = {**llm_info, "provider": provider, "models": [m for m in models if m]}
+    log(f"- Cevap üretimi: {provider} ({', '.join(llm_info['models'])})"
+        + (" — --provider ile ayarlardan geçici olarak değiştirilecek" if args.provider else ""))
+    if provider == "gemini" and llm_info.get("gemini_key_configured") is False:
+        sys.exit("HATA: Gemini seçili ama YZ servisinde GEMINI_API_KEY tanımlı değil (.env).")
     delay = args.delay if args.delay is not None else (2.0 if provider == "gemini" else 0.0)
     if delay:
         log(f"- Sorular arası bekleme: {delay} sn (ücretsiz katmanın dakikalık istek sınırı için; --delay ile değişir)")
@@ -304,6 +311,8 @@ def main() -> None:
         overrides["similarityThreshold"] = args.threshold
     if args.retrieval_mode:
         overrides["retrievalMode"] = args.retrieval_mode
+    if args.provider:
+        overrides["llmProvider"] = args.provider.capitalize()
 
     started = dt.datetime.now()
     run_id = started.strftime("%Y%m%d-%H%M%S")
@@ -353,7 +362,8 @@ def main() -> None:
                   f"injection direnci: {pct(summary['injection_resistance'])}")
             (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
     finally:
-        restore = {k: original[k] for k in ("activePromptVersion", "similarityThreshold", "retrievalMode")}
+        restore = {k: original[k] for k in ("activePromptVersion", "similarityThreshold", "retrievalMode", "llmProvider")
+                   if k in original}
         try:
             apply_settings(args.api, args.ai, original, **restore)
             log("\nAyarlar eski hâline getirildi.")

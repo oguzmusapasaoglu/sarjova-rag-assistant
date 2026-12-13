@@ -20,7 +20,10 @@ class RuntimeSettings(_CamelModel):
     """Backoffice'ten yönetilen davranış ayarları."""
 
     active_prompt_version: str = "v3"
-    chat_model: str = "qwen2.5:7b"
+    llm_provider: str = "ollama"            # cevap üretimi: ollama | gemini (embedding her durumda Ollama)
+    chat_model: str = "qwen2.5:7b"          # Ollama modeli
+    gemini_model: str = "gemini-3.6-flash"
+    gemini_fallback_model: str = "gemini-3.8-flash"
     embed_model: str = "bge-m3"
     temperature: float = 0.1
     top_k: int = 4

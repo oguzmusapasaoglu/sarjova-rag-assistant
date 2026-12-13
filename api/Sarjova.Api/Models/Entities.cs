@@ -94,6 +94,9 @@ public enum BannedWordAction { Reject, Mask }
 
 public enum RetrievalMode { Hybrid, Vector, Bm25 }
 
+/// <summary>Cevap üretimini (router + cevap) yapan sağlayıcı. Embedding her durumda Ollama'dadır.</summary>
+public enum LlmProvider { Ollama, Gemini }
+
 /// <summary>Tek kayıtlık global ayar dokümanı. Her değişiklikte ConfigVersion artar.</summary>
 public sealed class AppSettings
 {
@@ -102,7 +105,12 @@ public sealed class AppSettings
     [BsonId]
     public string Id { get; set; } = GlobalId;
     public string ActivePromptVersion { get; set; } = "v3";
+    /// <summary>Cevap üretimi: Ollama (yerel, ChatModel) veya Gemini (bulut, GeminiModel). API anahtarı .env'de.</summary>
+    public LlmProvider LlmProvider { get; set; } = LlmProvider.Ollama;
     public string ChatModel { get; set; } = "qwen2.5:7b";
+    public string GeminiModel { get; set; } = "gemini-3.6-flash";
+    /// <summary>Ana Gemini modeli yoğunsa (503) veya kotası dolduysa (429) kullanılır.</summary>
+    public string GeminiFallbackModel { get; set; } = "gemini-3.8-flash";
     public string EmbedModel { get; set; } = "bge-m3";
     public double Temperature { get; set; } = 0.1;
     public int TopK { get; set; } = 4;

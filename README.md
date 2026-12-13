@@ -75,22 +75,24 @@ Portlar ve modeller `.env` dosyasıyla değiştirilebilir (bkz. `.env.example`).
 
 ### Cevap üretimi: yerel model (Ollama) veya Gemini
 
-`.env` dosyasındaki `LLM_PROVIDER` bayrağı cevabı hangi modelin üreteceğini seçer:
+Cevabı hangi modelin üreteceği **backoffice > Ayarlar > Cevap üretimi** alanından seçilir (yeniden başlatma gerekmez):
 
-| `LLM_PROVIDER` | Cevap üretimi | Gerekenler |
+| Seçim | Cevap üretimi | Gerekenler |
 |---|---|---|
-| `ollama` (varsayılan) | qwen2.5:7b, bilgisayarda | NVIDIA GPU önerilir; GPU'suz makinede cevap başına 1–3 dk |
-| `gemini` | Google Gemini (bulut, ücretsiz katman) | İnternet + `GEMINI_API_KEY` (https://aistudio.google.com/apikey) |
+| Ollama (varsayılan) | qwen2.5:7b, bilgisayarda | NVIDIA GPU önerilir; GPU'suz makinede cevap başına 1–3 dk |
+| Gemini | Google Gemini (bulut, ücretsiz katman); ana + yedek model Ayarlar'dan | İnternet + `.env`'de `GEMINI_API_KEY` (https://aistudio.google.com/apikey) |
 
-Embedding (bge-m3) her iki durumda da Ollama container'ında çalışır; Gemini seçiliyse 4,7 GB'lık sohbet modeli indirilmez.
+Embedding (bge-m3) her iki durumda da Ollama container'ında çalışır.
+
+Gemini anahtarı gizli olduğu için veritabanına değil `.env` dosyasına yazılır (git'e girmez):
 
 ```bash
 cp .env.example .env        # Windows: copy .env.example .env
-# .env içinde: LLM_PROVIDER=gemini ve GEMINI_API_KEY=...
+# .env içinde: GEMINI_API_KEY=...   (sadece Gemini kullanılacaksa ayrıca PULL_CHAT_MODEL=false)
 docker compose up -d --build
 ```
 
-`.env` dosyası git'e girmez; anahtar sadece orada durur. Etkin sağlayıcı: http://localhost:8000/health → `llm`.
+Anahtar tanımlı değilken Ayarlar'da Gemini seçilirse API kaydetmez ve nedenini söyler. Etkin sağlayıcı: http://localhost:8000/health → `llm`.
 
 Durdurmak: `docker compose down` · Verileri de silmek: `docker compose down -v`
 

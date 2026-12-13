@@ -1,6 +1,7 @@
-"""Cevap üretimi için dil modeli seçimi: Ollama (yerel) veya Gemini (bulut).
+"""Cevap üretimi için dil modeli: Ollama (yerel) veya Gemini (bulut).
 
-Hangisinin kullanılacağı .env'deki LLM_PROVIDER bayrağıyla seçilir. İki istemci de aynı arayüzü sunar:
+Hangisinin kullanılacağı backoffice > Ayarlar'dan seçilir (snapshot: llm_provider, gemini_model,
+gemini_fallback_model). Gemini API anahtarı .env'dedir. İki istemci de aynı arayüzü sunar:
 
     await client.chat(messages, model, temperature=0.1, json_format=False) -> ChatResult
 
@@ -8,7 +9,7 @@ messages: [{"role": "system"|"user"|"assistant", "content": "..."}] — promptin
 Böylece /chat akışı hangi modelin cevap verdiğini bilmek zorunda kalmaz (pizza chatbot'taki adaptör fikri).
 
 Gemini tarafı (pizza chatbot'taki llm.py'nin sadeleştirilmiş hâli):
-  - Ana model → yedek model zinciri (GEMINI_MODEL → GEMINI_FALLBACK_MODEL)
+  - Ana model → yedek model zinciri (backoffice: Gemini modeli → Gemini yedek modeli)
   - 500/503/504: aynı model kısa beklemeyle bir kez daha denenir, olmazsa yedeğe geçilir
   - 429 (kota): Gemini'nin önerdiği bekleme kısaysa (≤ 20 sn, dakikalık sınır) bekleyip tekrar;
     uzunsa (günlük kota) beklemeden yedeğe geçilir ve o model 10 dk atlanır (devre kesici)
@@ -59,14 +60,12 @@ def retry_delay_seconds(error: Exception) -> float | None:
 class GeminiClient:
     """google-genai SDK ile Gemini. `client` parametresi testlerde sahte istemci vermek içindir."""
 
-    def __init__(self, api_key: str | None = None, models: list[str] | None = None,
-                 thinking_level: str | None = None, timeout: float | None = None, client=None,
-                 sleep=asyncio.sleep):
+    def __init__(self, api_key: str | None = None, thinking_level: str | None = None,
+                 timeout: float | None = None, client=None, sleep=asyncio.sleep):
         key = api_key if api_key is not None else settings.gemini_api_key
         if client is None and not key:
-            raise LLMError("LLM_PROVIDER=gemini ama GEMINI_API_KEY boş. .env dosyasına ekleyin.")
-        chain = models or [settings.gemini_model, settings.gemini_fallback_model]
-        self.models = list(dict.fromkeys(m for m in chain if m))          # sırayı koru, tekrarı at
+            raise LLMError("Backoffice'te Gemini seçili ama GEMINI_API_KEY tanımlı değil. "
+                           ".env dosyasına ekleyip YZ servisini yeniden başlatın.")
         self.thinking_level = (thinking_level or settings.gemini_thinking_level or "low").upper()
         self._timeout_ms = int((timeout or settings.gemini_timeout) * 1000)
         self._client = client or self._make_client(key)
@@ -87,21 +86,22 @@ class GeminiClient:
             thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel[self.thinking_level]),
         )
 
-    def _available_models(self) -> list[str]:
+    def _available(self, models: list[str]) -> list[str]:
         now = time.time()
-        ready = [m for m in self.models if self._cooldown_until.get(m, 0) <= now]
+        ready = [m for m in models if self._cooldown_until.get(m, 0) <= now]
         # Hepsi soğumadaysa en erken açılacak olanı yine de dene
-        return ready or [min(self.models, key=lambda m: self._cooldown_until.get(m, 0))]
+        return ready or [min(models, key=lambda m: self._cooldown_until.get(m, 0))]
 
-    async def chat(self, messages: list[dict], model: str | None = None, temperature: float = 0.1,
-                   json_format: bool = False, num_ctx: int | None = None) -> ChatResult:
-        """model: backoffice ayarındaki model adı. 'gemini' ile başlıyorsa zincirin başına konur;
-        değilse (ör. 'qwen2.5:7b') yok sayılır ve .env'deki Gemini modelleri kullanılır."""
+    async def chat(self, messages: list[dict], model: str, temperature: float = 0.1,
+                   json_format: bool = False, num_ctx: int | None = None,
+                   fallback_model: str | None = None) -> ChatResult:
+        """model → (gerekirse) fallback_model. İkisi de backoffice ayarından gelir."""
+        models = list(dict.fromkeys(m for m in (model, fallback_model) if m))   # sırayı koru, tekrarı at
+        if not models:
+            raise LLMError("Gemini model adı boş (backoffice > Ayarlar).")
         system, contents = to_gemini(messages)
         config = self._config(system, temperature, json_format)
-        chain = self._available_models()
-        if model and model.startswith("gemini") and model not in chain:
-            chain = [model] + chain
+        chain = self._available(models)
 
         last: Exception | None = None
         for name in chain:
@@ -146,17 +146,42 @@ class GeminiClient:
     async def close(self) -> None:
         pass
 
-    def describe(self) -> dict:
+    def cooling(self) -> dict[str, int]:
         now = time.time()
-        return {"provider": "gemini", "models": self.models, "thinking_level": self.thinking_level.lower(),
-                "cooling": {m: int(t - now) for m, t in self._cooldown_until.items() if t > now}}
+        return {m: int(t - now) for m, t in self._cooldown_until.items() if t > now}
 
 
-def make_chat_client(ollama: OllamaClient):
-    """LLM_PROVIDER bayrağına göre cevap üretimi istemcisi. Ollama seçiliyse embedding istemcisiyle aynı nesne."""
-    provider = settings.llm_provider
-    if provider == "gemini":
-        return GeminiClient()
-    if provider != "ollama":
-        raise LLMError(f"Bilinmeyen LLM_PROVIDER: {provider!r} (ollama | gemini)")
-    return ollama
+class ChatBackends:
+    """Ayardaki sağlayıcıya göre (her istekte) doğru istemciyi ve modelleri seçer.
+    Gemini istemcisi ilk ihtiyaçta oluşturulur: anahtar yoksa Ollama modunda servis yine çalışır."""
+
+    def __init__(self, ollama: OllamaClient, gemini_factory=GeminiClient):
+        self.ollama = ollama
+        self._gemini_factory = gemini_factory
+        self._gemini: GeminiClient | None = None
+
+    def gemini(self) -> GeminiClient:
+        if self._gemini is None:
+            self._gemini = self._gemini_factory()
+        return self._gemini
+
+    def select(self, s) -> tuple[object, str, dict]:
+        """(istemci, model, ek parametreler). s: RuntimeSettings."""
+        provider = (s.llm_provider or "ollama").lower()
+        if provider == "gemini":
+            return self.gemini(), s.gemini_model, {"fallback_model": s.gemini_fallback_model}
+        if provider != "ollama":
+            raise LLMError(f"Bilinmeyen sağlayıcı: {provider!r} (ollama | gemini)")
+        return self.ollama, s.chat_model, {}
+
+    def describe(self, s=None) -> dict:
+        provider = (getattr(s, "llm_provider", None) or "ollama").lower()
+        info = {"provider": provider, "gemini_key_configured": bool(settings.gemini_api_key)}
+        if provider == "gemini":
+            info["models"] = [m for m in (s.gemini_model, s.gemini_fallback_model) if m]
+            info["thinking_level"] = settings.gemini_thinking_level
+            if self._gemini:
+                info["cooling"] = self._gemini.cooling()
+        elif s is not None:
+            info["models"] = [s.chat_model]
+        return info

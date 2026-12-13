@@ -22,7 +22,7 @@ Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2
 | YZ servisi — Adım 3 (arama) | ✅ onaylandı (12.12.2026) | ✅ 31 test |
 | YZ servisi — Adım 4 (güvenlik) | ✅ onaylandı (12.12.2026) | ✅ 92 test |
 | YZ servisi — Adım 5 (cevap üretimi) | ✅ onaylandı (13.12.2026) | ✅ 71 test |
-| YZ servisi — Gemini sağlayıcısı | ⏳ onay bekliyor (testler yazıldı: kullanıcı talebiyle hızlı geçiş) | ✅ 18 test |
+| YZ servisi — Gemini sağlayıcısı | ⏳ onay bekliyor (testler yazıldı: kullanıcı talebiyle hızlı geçiş) | ✅ 24 test |
 
 ---
 
@@ -394,7 +394,9 @@ Not: Kullanıcının "Gemini'ye dönelim" talebiyle hızlı geçiş gerektiği i
 | GM-6 | 429, kısa bekleme (≤ 20 sn) | Önerilen süre beklenip aynı model |
 | GM-7 | 400/401/403 | Yedek denenmez, doğrudan hata |
 | GM-8 | Hepsi başarısız | Hata mesajında denenen modeller |
-| GM-9 | Backoffice'te `gemini-…` yazılı | O model zincirin başında denenir |
-| GM-10 | `LLM_PROVIDER=gemini`, anahtar boş | Açılışta açık hata |
+| GM-9 | Yedek model boş veya ana modelle aynı | Tek model denenir |
+| GM-10 | Gemini istemcisi, anahtar boş | Açık hata ("GEMINI_API_KEY tanımlı değil") |
 | GM-11 | Bekleme süresi okuma | `retryDelay: '23s'`, `retry in 4.5s` |
-| GM-12 | Sağlayıcı seçimi | `ollama` → embedding istemcisiyle aynı nesne; bilinmeyen değer → hata |
+| GM-12 | Sağlayıcı seçimi **backoffice ayarından** | Ollama → embedding istemcisiyle aynı nesne, Gemini istemcisi oluşturulmaz (anahtar gerekmez); Gemini → modeller ayardan, istemci bir kez oluşur; bilinmeyen değer → hata; anahtar yoksa Gemini seçiminde hata, Ollama çalışır |
+| GM-13 | /chat, ayar Gemini | Gemini istemcisi ayardaki ana + yedek modelle çağrılır, Ollama'ya çağrı gitmez; cevaptaki `model` = cevap veren (yedek) model |
+| GM-14 (API) | Ayarlarda Gemini seçilir, YZ servisinde anahtar yok | API kaydetmez, nedenini söyler (elle denendi; .NET test projesi henüz yok) |

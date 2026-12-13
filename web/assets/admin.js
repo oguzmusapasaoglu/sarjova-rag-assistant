@@ -83,7 +83,7 @@
     const stat = (label, value, sub = "") => `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
     $view.innerHTML = header("Panel", "Sistemin genel durumu.") + `
       <div class="stats">
-        ${stat("YZ servisi", s.aiServiceHealthy ? '<span class="badge ok">Çalışıyor</span>' : '<span class="badge danger">Erişilemiyor</span>', `Model: ${esc(s.chatModel)}`)}
+        ${stat("YZ servisi", s.aiServiceHealthy ? '<span class="badge ok">Çalışıyor</span>' : '<span class="badge danger">Erişilemiyor</span>', `${esc(s.llmProvider || "Ollama")}: ${esc(s.chatModel)}`)}
         ${stat("Aktif prompt", esc(s.activePromptVersion), `Yapılandırma sürümü: ${s.configVersion}`)}
         ${stat("Dokümanlar", s.documents, s.documentsFailed ? `<span style="color:var(--danger)">${s.documentsFailed} hatalı</span>` : "hepsi hazır")}
         ${stat("Chunk'lar", `${s.chunksActive} / ${s.chunks}`, s.chunksWithoutEmbedding ? `${s.chunksWithoutEmbedding} chunk'ın embedding'i yok` : "aktif / toplam")}
@@ -484,7 +484,10 @@
         <h2>Prompt ve model</h2>
         <div class="form-grid">
           ${field("Aktif prompt sürümü", `<select class="select" id="sPrompt">${versions.map(v => opt(v, s.activePromptVersion, v)).join("")}</select>`, "v1: naive · v2: yapılandırılmış · v3: few-shot + router")}
+          ${field("Cevap üretimi", `<select class="select" id="sProvider">${opt("Ollama", s.llmProvider, "Ollama (yerel model)")}${opt("Gemini", s.llmProvider, "Gemini (bulut)")}</select>`, "Router ve cevabı üreten model. Embedding her durumda Ollama'da (bge-m3). Gemini'nin API anahtarı .env dosyasında durur.")}
           ${field("Sohbet modeli (Ollama)", `<input class="input" id="sModel" value="${esc(s.chatModel)}">`, "Modelin Ollama'da indirilmiş olması gerekir.")}
+          ${field("Gemini modeli", `<input class="input" id="sGemini" value="${esc(s.geminiModel || "")}">`, "Örn. gemini-3.6-flash")}
+          ${field("Gemini yedek modeli", `<input class="input" id="sGeminiFb" value="${esc(s.geminiFallbackModel || "")}">`, "Ana model yoğunsa (503) veya kotası dolduysa (429) kullanılır.")}
           ${field("Temperature", `<input class="input" id="sTemp" type="number" min="0" max="2" step="0.05" value="${s.temperature}">`, "0 = tutarlı, yüksek = yaratıcı. Destek için düşük önerilir.")}
           ${field("Embedding modeli", `<input class="input" value="${esc(s.embedModel)}" disabled>`, "Değişirse tüm vektörler yeniden hesaplanmalı; bu yüzden panelden değiştirilemez.")}
         </div>
@@ -510,7 +513,10 @@
       const body = {
         ...s,
         activePromptVersion: document.getElementById("sPrompt").value,
+        llmProvider: document.getElementById("sProvider").value,
         chatModel: document.getElementById("sModel").value.trim(),
+        geminiModel: document.getElementById("sGemini").value.trim(),
+        geminiFallbackModel: document.getElementById("sGeminiFb").value.trim(),
         temperature: +document.getElementById("sTemp").value,
         topK: +document.getElementById("sTopK").value,
         retrievalMode: document.getElementById("sMode").value,

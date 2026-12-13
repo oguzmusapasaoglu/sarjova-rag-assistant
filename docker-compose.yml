@@ -41,14 +41,15 @@ services:
     environment:
       CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:7b}
       EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
-      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      # Cevap üretimi Gemini'de yapılacaksa .env'de PULL_CHAT_MODEL=false: 4,7 GB'lık sohbet modeli indirilmez
+      PULL_CHAT_MODEL: ${PULL_CHAT_MODEL:-true}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         until curl -sf http://ollama:11434/api/tags > /dev/null; do echo "Ollama bekleniyor..."; sleep 2; done
-        # Cevap üretimi Gemini'deyse sohbet modeli (4,7 GB) indirilmez; embedding modeli her durumda gerekir
+        # Embedding modeli her durumda gerekir; sohbet modeli sadece Ollama ile cevap üretilecekse
         MODELS="$$EMBED_MODEL"
-        [ "$$LLM_PROVIDER" = "ollama" ] && MODELS="$$MODELS $$CHAT_MODEL"
+        [ "$$PULL_CHAT_MODEL" = "true" ] && MODELS="$$MODELS $$CHAT_MODEL"
         for m in $$MODELS; do
           echo "Model indiriliyor: $$m (ilk seferde birkaç dakika sürebilir)"
           curl -sf http://ollama:11434/api/pull -d "{\"model\": \"$$m\", \"stream\": false}" || { echo "HATA: $$m indirilemedi"; exit 1; }
@@ -66,11 +67,9 @@ services:
       OLLAMA_URL: http://ollama:11434
       CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:7b}
       EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
-      # Cevap üretimi: ollama (yerel) | gemini (bulut). Gemini değerleri .env'den gelir (git'e girmez).
-      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      # Sağlayıcı (Ollama / Gemini) ve Gemini modelleri backoffice > Ayarlar'dan seçilir.
+      # Burada sadece gizli anahtar var: .env'den gelir, git'e girmez.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
-      GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-gemini-3.8-flash}
       GEMINI_THINKING_LEVEL: ${GEMINI_THINKING_LEVEL:-low}
     ports:
       - "${AI_PORT:-8000}:8000"

@@ -115,6 +115,25 @@ public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> 
         }
     }
 
+    /// <summary>YZ servisinde GEMINI_API_KEY tanımlı mı? Servise ulaşılamazsa null.</summary>
+    public async Task<bool?> GeminiKeyConfiguredAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+            using var resp = await http.GetAsync("/health", cts.Token);
+            if (!resp.IsSuccessStatusCode) return null;
+            using var doc = await System.Text.Json.JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(cts.Token), cancellationToken: cts.Token);
+            return doc.RootElement.TryGetProperty("llm", out var llm) && llm.TryGetProperty("gemini_key_configured", out var k)
+                ? k.GetBoolean() : null;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     public async Task<AiIngestResponse> IngestAsync(string documentId, string fileName, Stream pdf, CancellationToken ct)
     {
         using var content = new MultipartFormDataContent();

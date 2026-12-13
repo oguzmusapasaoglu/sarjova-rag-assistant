@@ -25,7 +25,7 @@ from .cache import CacheManager
 from .config import REFUSAL_NO_INFO, REFUSAL_OUT_OF_SCOPE, TEST_DATA_NOTICE, settings
 from .guardrails import GuardResult, check_input, check_output, max_risk, sig
 from .ingest import chunk_pdf
-from .llm import make_chat_client
+from .llm import ChatBackends
 from .ollama_client import LLMError, OllamaClient, OllamaError
 from .prompting import (PromptNotFoundError, build_messages, build_router_messages, classify_answer,
                         format_history, parse_router, renumber_citations, source_dict)
@@ -35,7 +35,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(nam
 
 api_client = ApiClient()
 ollama = OllamaClient()                 # embedding her durumda Ollama'da (bge-m3)
-llm = make_chat_client(ollama)          # cevap üretimi: LLM_PROVIDER=ollama | gemini
+backends = ChatBackends(ollama)         # cevap üretimi: backoffice ayarına göre Ollama veya Gemini
 cache = CacheManager(api_client, ollama)
 log = logging.getLogger("main")
 
@@ -54,8 +54,6 @@ async def lifespan(_: FastAPI):
     await cache.stop()
     await api_client.close()
     await ollama.close()
-    if llm is not ollama:
-        await llm.close()
 
 
 app = FastAPI(title="Şarjova YZ Servisi", description=TEST_DATA_NOTICE, lifespan=lifespan)
@@ -140,7 +138,7 @@ def health():
         "chunks": len(snapshot.chunks) if snapshot else 0,
         "faqs": len(snapshot.faqs) if snapshot else 0,
         "active_prompt_version": snapshot.settings.active_prompt_version if snapshot else None,
-        "llm": llm.describe() if hasattr(llm, "describe") else {"provider": "ollama"},
+        "llm": backends.describe(snapshot.settings if snapshot else None),
         "load_count": s.load_count,
         "last_load_ms": s.last_duration_ms,
         "last_error": s.last_error,
@@ -273,12 +271,16 @@ async def chat(req: ChatRequest):
 
     # 2) Router (sadece v3): kapsam kontrolü + takip sorusunu bağımsız soruya çevirme
     intent, search_query = None, guard.text
-    model_used = s.chat_model if llm is ollama else None   # Gemini'de cevabı üreten model (yedek olabilir)
+    try:
+        llm, model_name, llm_extra = backends.select(s)
+    except LLMError as ex:
+        raise HTTPException(status_code=502, detail=str(ex))
+    model_used = model_name                # Gemini'de yedek model devreye girerse aşağıda güncellenir
     router_tpl = snap.prompt(version, "router")
     if router_tpl:
         try:
             r = await llm.chat(build_router_messages(router_tpl, guard.text, history_text),
-                               s.chat_model, temperature=0.0, json_format=True)
+                               model_name, temperature=0.0, json_format=True, **llm_extra)
         except LLMError as ex:
             raise HTTPException(status_code=502, detail=str(ex))
         diag["router_ms"] = r.ms
@@ -309,7 +311,7 @@ async def chat(req: ChatRequest):
     except PromptNotFoundError as ex:
         raise HTTPException(status_code=500, detail=str(ex))
     try:
-        out = await llm.chat(messages, s.chat_model, temperature=s.temperature)
+        out = await llm.chat(messages, model_name, temperature=s.temperature, **llm_extra)
     except LLMError as ex:
         raise HTTPException(status_code=502, detail=str(ex))
     model_used = out.model or model_used

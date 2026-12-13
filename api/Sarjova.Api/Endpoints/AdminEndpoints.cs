@@ -174,7 +174,8 @@ public static class AdminEndpoints
                 suspiciousUnreviewed = await db.Messages.CountDocumentsAsync(
                     x => x.Role == "assistant" && x.Suspicious && x.Review == ReviewStatus.New, cancellationToken: ct),
                 activePromptVersion = settings.ActivePromptVersion,
-                chatModel = settings.ChatModel,
+                llmProvider = settings.LlmProvider.ToString(),
+                chatModel = settings.LlmProvider == LlmProvider.Gemini ? settings.GeminiModel : settings.ChatModel,
                 configVersion = settings.ConfigVersion,
                 aiServiceHealthy = await ai.IsHealthyAsync(ct),
             });
@@ -359,14 +360,22 @@ public static class AdminEndpoints
         g.MapGet("", async (ConfigService config, CancellationToken ct) => Results.Ok(await config.GetAsync(ct)))
             .WithSummary("Ayarları getir");
 
-        g.MapPut("", async (AppSettings input, ConfigService config, MongoContext db, CancellationToken ct) =>
+        g.MapPut("", async (AppSettings input, ConfigService config, MongoContext db, AiServiceClient ai, CancellationToken ct) =>
         {
             var errors = new List<string>();
             if (input.TopK is < 1 or > 20) errors.Add("top_k 1 ile 20 arasında olmalı.");
             if (input.Temperature is < 0 or > 2) errors.Add("Temperature 0 ile 2 arasında olmalı.");
             if (input.HistoryTurns is < 0 or > 10) errors.Add("Hatırlanacak tur sayısı 0 ile 10 arasında olmalı.");
             if (input.SimilarityThreshold is < 0 or > 1) errors.Add("Benzerlik eşiği 0 ile 1 arasında olmalı.");
-            if (string.IsNullOrWhiteSpace(input.ChatModel)) errors.Add("Model adı boş olamaz.");
+            if (input.LlmProvider == LlmProvider.Ollama && string.IsNullOrWhiteSpace(input.ChatModel))
+                errors.Add("Ollama model adı boş olamaz.");
+            if (input.LlmProvider == LlmProvider.Gemini)
+            {
+                if (string.IsNullOrWhiteSpace(input.GeminiModel)) errors.Add("Gemini model adı boş olamaz.");
+                // Anahtar .env'de (git'e girmez); YZ servisi tanımlı olup olmadığını /health'te söyler
+                if (await ai.GeminiKeyConfiguredAsync(ct) == false)
+                    errors.Add("Gemini seçildi ama YZ servisinde GEMINI_API_KEY tanımlı değil (.env dosyasına ekleyip servisi yeniden başlatın).");
+            }
             if (!await db.Prompts.Find(x => x.Version == input.ActivePromptVersion).AnyAsync(ct))
                 errors.Add($"'{input.ActivePromptVersion}' adlı bir prompt sürümü yok.");
             if (errors.Count > 0) return Results.BadRequest(new { error = string.Join(" ", errors) });

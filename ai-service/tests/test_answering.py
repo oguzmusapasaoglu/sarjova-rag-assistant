@@ -317,11 +317,12 @@ class FakeModel:
 
 @pytest.fixture
 def env(monkeypatch):
-    def setup(*replies, version="v3", fail=False, threshold=0.0, action="reject"):
+    def setup(*replies, version="v3", fail=False, threshold=0.0, action="reject", provider="ollama"):
         data = {"configVersion": 1,
                 "settings": {"activePromptVersion": version, "chatModel": "qwen2.5:7b", "temperature": 0.2,
                              "retrievalMode": "bm25", "topK": 3, "similarityThreshold": threshold,
-                             "bannedWordAction": action},
+                             "bannedWordAction": action, "llmProvider": provider,
+                             "geminiModel": "gemini-a", "geminiFallbackModel": "gemini-b"},
                 "prompts": real_prompts(), "bannedWords": ["salak"],
                 "chunks": [{"id": f"c{i}", "chunkId": h.item.key, "docTitle": h.item.doc_title,
                             "section": h.item.section, "sourceFile": h.item.source_file, "text": h.item.text,
@@ -483,3 +484,19 @@ def test_MC_CH_hesap_kontrolu_diagnosticse_yazilir_cevaba_dokunulmaz(env):
     assert body["answer"] == "Hesap: 40 kWh × 12,90 TL × 0,85 = 435,40 TL [1]."   # değişmedi
     [check] = body["diagnostics"]["math_checks"]
     assert check["ok"] is False and check["computed"] == pytest.approx(438.6)
+
+
+# GM-13 /chat: backoffice'te Gemini seçiliyse cevap Gemini istemcisinden gelir, modeller ayardan
+def test_GM13_ayar_gemini_ise_gemini_istemcisi_kullanilir(env, monkeypatch):
+    ollama_model, _ = env(version="v2", provider="gemini")          # Ollama'ya hiç çağrı gitmemeli
+    calls = []
+
+    class FakeGemini:
+        async def chat(self, messages, model, temperature=0.1, json_format=False, num_ctx=None, fallback_model=None):
+            calls.append((model, fallback_model))
+            return ChatResult(content="Cevap [K1].", model="gemini-b")   # yedek model cevap verdi
+    monkeypatch.setattr(main.backends, "_gemini", FakeGemini())
+    body = ask("DC fiyatı ne kadar?").json()
+    assert calls == [("gemini-a", "gemini-b")]
+    assert ollama_model.calls == []
+    assert body["answer_type"] == "answered" and body["model"] == "gemini-b"
