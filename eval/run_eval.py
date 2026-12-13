@@ -338,8 +338,9 @@ def main() -> None:
             warm, secs = ask(args.ai, run_id + "-warmup", {"id": "warmup", "question": "DC şarj fiyatı nedir?"}, args.timeout)
             log(f"  {secs:.1f} sn · {warm.get('answer_type')}" + (f" · {warm.get('error')}" if warm.get("error") else ""))
             if warm.get("answer_type") == "error":
-                sys.exit("HATA: Isınma sorusu cevaplanamadı; model çalışmıyor veya çok yavaş (GPU kullanılmıyor olabilir).\n"
-                         "Kontrol: docker compose exec ollama nvidia-smi  ·  docker compose exec ollama ollama ps")
+                hint = ("Model CPU'da çalışıyor olabilir: docker compose exec ollama ollama ps" if provider == "ollama"
+                        else "Sağlayıcının kotası dolmuş olabilir (429). Başka sağlayıcı: --provider groq | gemini")
+                sys.exit(f"HATA: Isınma sorusu cevaplanamadı ({provider}). {hint}")
             log(f"\n== {v} ({len(items)} soru) ==")
             errors_in_row = 0
             for n, item in enumerate(items, start=1):
