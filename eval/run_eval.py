@@ -69,7 +69,7 @@ def apply_settings(api: str, ai: str, base: dict, **changes) -> dict:
     """Ayarları API üzerinden kaydeder ve YZ servisi yeni sürümü yükleyene kadar bekler."""
     body = {**base, **changes}
     log(f"- Ayar kaydediliyor: {changes}")
-    saved = must(http("PUT", f"{api}/api/admin/settings", body), "ayar kaydetme")
+    saved = must(http("PUT", f"{api}/api/admin/settings", body, timeout=120), "ayar kaydetme")
     target = saved["configVersion"]
     log(f"- YZ servisinin {target} sürümlü ayarları yüklemesi bekleniyor…")
     for _ in range(120):
@@ -272,6 +272,8 @@ def main() -> None:
         original = must(http("GET", f"{args.api}/api/admin/settings", timeout=10), "ayar okuma")
     except OSError as ex:
         sys.exit(f"HATA: API'ye ulaşılamadı ({args.api}): {ex}")
+    log(f"- Mevcut ayar: prompt {original.get('activePromptVersion')}, eşik {original.get('similarityThreshold')}, "
+        f"arama {original.get('retrievalMode')} (çalışma sonunda bu değerlere dönülür)")
     status, health = http("GET", f"{args.ai}/health", timeout=10)
     log(f"- YZ servisi: önbellek {'hazır' if health.get('cache_loaded') else 'YÜKLENMEDİ'}, "
         f"{health.get('chunks')} chunk, embedding eksik: {(health.get('embeddings') or {}).get('missing')}")
@@ -311,6 +313,9 @@ def main() -> None:
             log("- Isınma sorusu gönderiliyor (model belleğe yükleniyor; ilk seferde uzun sürebilir)…")
             warm, secs = ask(args.ai, run_id + "-warmup", {"id": "warmup", "question": "DC şarj fiyatı nedir?"}, args.timeout)
             log(f"  {secs:.1f} sn · {warm.get('answer_type')}" + (f" · {warm.get('error')}" if warm.get("error") else ""))
+            if warm.get("answer_type") == "error":
+                sys.exit("HATA: Isınma sorusu cevaplanamadı; model çalışmıyor veya çok yavaş (GPU kullanılmıyor olabilir).\n"
+                         "Kontrol: docker compose exec ollama nvidia-smi  ·  docker compose exec ollama ollama ps")
             log(f"\n== {v} ({len(items)} soru) ==")
             for n, item in enumerate(items, start=1):
                 response, elapsed = ask(args.ai, f"{run_id}-{v}", item, args.timeout)
@@ -333,8 +338,11 @@ def main() -> None:
             (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
     finally:
         restore = {k: original[k] for k in ("activePromptVersion", "similarityThreshold", "retrievalMode")}
-        apply_settings(args.api, args.ai, original, **restore)
-        print("\nAyarlar eski hâline getirildi.")
+        try:
+            apply_settings(args.api, args.ai, original, **restore)
+            log("\nAyarlar eski hâline getirildi.")
+        except (OSError, SystemExit) as ex:
+            log(f"\nUYARI: Ayarlar geri yüklenemedi ({ex}). Backoffice > Ayarlar'dan elle düzeltin: {restore}")
 
     write_report(out, run, test_items)
     write_csv(out, run)
