@@ -279,7 +279,19 @@ def main() -> None:
         sys.exit(f"HATA: API'ye ulaşılamadı ({args.api}): {ex}")
     log(f"- Mevcut ayar: prompt {original.get('activePromptVersion')}, eşik {original.get('similarityThreshold')}, "
         f"arama {original.get('retrievalMode')} (çalışma sonunda bu değerlere dönülür)")
-    status, health = http("GET", f"{args.ai}/health", timeout=10)
+    health = {}
+    for attempt in range(30):          # servis yeni başlatıldıysa hazır olmasını bekle (en fazla ~60 sn)
+        try:
+            status, health = http("GET", f"{args.ai}/health", timeout=10)
+            if status == 200 and isinstance(health, dict) and health.get("cache_loaded"):
+                break
+        except OSError:
+            pass
+        if attempt == 0:
+            log("- YZ servisi henüz hazır değil, bekleniyor…")
+        time.sleep(2)
+    else:
+        sys.exit(f"HATA: YZ servisi 60 sn içinde hazır olmadı ({args.ai}/health). Loglar: docker compose logs --tail 30 ai-service")
     log(f"- YZ servisi: önbellek {'hazır' if health.get('cache_loaded') else 'YÜKLENMEDİ'}, "
         f"{health.get('chunks')} chunk, embedding eksik: {(health.get('embeddings') or {}).get('missing')}")
     llm_info = health.get("llm") or {"provider": "ollama"}
