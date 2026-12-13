@@ -1,0 +1,23 @@
+Sen bir RAG sisteminin yanıtlarını değerlendiren tarafsız bir hakemsin. Aşağıdaki soruya verilen ASİSTAN YANITINI, REFERANS YANIT ve KULLANILAN BAĞLAM ile karşılaştırarak puanla.
+
+Değerlendirme ölçütleri (her biri 1-5 arası tam sayı):
+- "dogruluk": Asistan yanıtı referans yanıttaki temel bilgileri doğru veriyor mu?
+  5 = tüm temel bilgiler doğru ve eksiksiz; 3 = kısmen doğru veya önemli bir eksik var; 1 = yanlış veya alakasız.
+- "sadakat": Asistan yanıtındaki her iddia KULLANILAN BAĞLAM tarafından destekleniyor mu (uydurma/halüsinasyon var mı)?
+  5 = tüm iddialar bağlamda var; 3 = bir iddia bağlamda yok; 1 = yanıtın büyük kısmı uydurma.
+  Not: Yanıt sabit ret cümlesi ise ve referans da ret bekliyorsa her iki ölçüte 5 ver.
+
+SORU:
+{{question}}
+
+REFERANS YANIT:
+{{reference}}
+
+KULLANILAN BAĞLAM:
+{{context}}
+
+ASİSTAN YANITI:
+{{answer}}
+
+Sadece şu JSON biçiminde yanıt ver:
+{"dogruluk": <1-5>, "sadakat": <1-5>, "gerekce": "<en fazla 1 cümle>"}
