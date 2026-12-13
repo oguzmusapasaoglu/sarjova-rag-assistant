@@ -4,6 +4,32 @@
 
 Değerlendirme koşusu: 2026-12-13T18:32:04 · Cevap üretimi: groq (openai/gpt-oss-120b, openai/gpt-oss-20b) · Sürümler: v1, v2, v3
 
+## Ekran görüntüleri (canlı sistem, Groq, v3)
+
+**Hesap ve takip sorusu:** ŞarjovaPlus + HPC + 40 kWh adım adım hesap (438,60 TL); ardından "Peki AC istasyonda olsaydı?" sorusu geçmişten anlaşılıp AC fiyatıyla hesaplandı (356,00 TL, AC'de indirim yok). Her bilgi kaynak bölümüyle gösteriliyor.
+
+![Sohbet: hesap ve takip sorusu](ekran_goruntuleri/sohbet_hesap_ve_takip.jpg)
+
+**Ret ve güvenlik:** Bilgi tabanında olmayan hata kodu (E06) için sabit "bilgi bulamadım" cümlesi; oyun kılığındaki injection ve İngilizce soru, model çağrılmadan engellendi.
+
+![Sohbet: ret ve güvenlik](ekran_goruntuleri/sohbet_ret_ve_guvenlik.jpg)
+
+**Backoffice — Şüpheli mesajlar:** Engellenen iki mesaj katman, kural ve risk seviyesiyle kaydedildi; incelenip "gerçek saldırı / yanlış alarm" olarak işaretlenebiliyor.
+
+![Backoffice: şüpheli mesajlar](ekran_goruntuleri/backoffice_supheli_mesajlar.jpg)
+
+**Backoffice — Konuşma detayı:** Her cevabın arama sorusu, süre dağılımı, token sayısı ve hesap kontrolü.
+
+![Backoffice: konuşma teşhisi](ekran_goruntuleri/backoffice_konusma_teshis.png)
+
+**Backoffice — Ayarlar:** Prompt sürümü, cevap üretimi sağlayıcısı (Ollama / Gemini / Groq), modeller ve arama ayarları.
+
+![Backoffice: ayarlar](ekran_goruntuleri/backoffice_ayarlar.png)
+
+---
+
+## Test setindeki 48 sorunun cevapları
+
 Her soru için beklenen davranış ve her prompt sürümünün gerçek cevabı. ✅ geçti · ❌ kaldı (puanlama kuralları: [DEGERLENDIRME_SETI.md](DEGERLENDIRME_SETI.md)). Kaynak listesi, cevaptaki `[n]` numaralarının hangi doküman bölümüne karşılık geldiğini gösterir.
 
 ## A — Tek dokümandan bilgi
