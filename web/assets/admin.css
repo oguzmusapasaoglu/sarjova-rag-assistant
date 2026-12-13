@@ -76,3 +76,12 @@ pre.block { background: var(--bg); border: 1px solid var(--line); border-radius:
 .signal b { color: var(--danger); font-weight: 600; }
 .raw { white-space: pre-wrap; word-break: break-word; max-width: 420px; font-size: 13px; }
 .review-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+
+.compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.compare h3 { font-size: 14px; margin: 0 0 8px; }
+.compare ol { margin: 0; padding-left: 20px; font-size: 13px; }
+.compare li { margin-bottom: 6px; }
+.compare li.expected { background: var(--brand-light); border-radius: 6px; padding: 2px 4px; }
+.search-meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; display: flex; gap: 14px; flex-wrap: wrap; }
+.score-bar { display: inline-block; height: 6px; background: var(--brand); border-radius: 3px; vertical-align: middle; margin-left: 6px; }
+@media (max-width: 1000px) { .compare { grid-template-columns: 1fr; } }

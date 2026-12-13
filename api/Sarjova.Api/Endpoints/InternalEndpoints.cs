@@ -45,7 +45,12 @@ public static class InternalEndpoints
                 settings = new
                 {
                     settings.ActivePromptVersion,
+                    llmProvider = settings.LlmProvider.ToString().ToLowerInvariant(),
                     settings.ChatModel,
+                    settings.GeminiModel,
+                    settings.GeminiFallbackModel,
+                    settings.GroqModel,
+                    settings.GroqFallbackModel,
                     settings.EmbedModel,
                     settings.Temperature,
                     settings.TopK,

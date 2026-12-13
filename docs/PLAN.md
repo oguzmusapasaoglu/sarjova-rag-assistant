@@ -36,23 +36,25 @@
 ### Faz 3 – YZ servisi (Python)
 - [x] Prompt taslakları (v1, v2, v3, router, judge)
 - [x] PDF ingest + chunk'lama
-- [x] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`) — taslak, onay bekliyor
-- [ ] API'den veri çekme + bellek içi önbellek (yenile çağrısı + dakikalık sürüm kontrolü)
-- [ ] Embedding (Ollama bge-m3), vektörlerin Mongo'da saklanması
-- [ ] Hibrit arama (vektör + BM25, RRF), benzerlik eşiği
-- [ ] Yasaklı kelime ve prompt injection filtresi
-- [ ] v3 router (niyet sınıflandırma + soruyu bağımsızlaştırma)
-- [ ] Cevap üretimi, kaynak etiketlerini ayrıştırma
-- [ ] Konuşma/cevaplanamayan/filtre loglarını API'ye gönderme
+- [x] API sözleşmesi dokümanı (`docs/API_SOZLESMESI.md`) — onaylandı
+- [x] **Adım 1:** API'den veri çekme + bellek içi önbellek (yenile çağrısı + dakikalık sürüm kontrolü), `/health`, birim testleri
+- [x] **Adım 2:** Embedding (Ollama bge-m3), eksik vektörleri tamamlayıp API'ye geri yazma + 27 unit test
+- [x] **Adım 3:** Hibrit arama (vektör + BM25, RRF), benzerlik eşiği, `/search` + backoffice Arama testi ekranı, `scripts/compare_retrieval.py` + 31 unit test
+- [x] **Adım 4:** Güvenlik filtreleri: normalleştirme, injection kalıpları (TR/EN/DE), dil filtresi (sadece Türkçe, py3langid), yasaklı kelime (reddet/maskele), çıktı kontrolü (kanarya); şüpheli sinyaller API'ye — 92 test
+- [x] **Adım 5:** Cevap üretimi: Ollama sohbet istemcisi, v1/v2/v3 prompt kurulumu (few-shot konuşma olarak), v3 router (niyet + bağımsız soru), `[Kn]` → `[1..m]` numaralama, ret cümlesi tespiti, çıktıda kanarya kontrolü, hesap kontrolü (diagnostics) — 71 test
+- [x] Konuşma/cevaplanamayan/filtre kayıtları: API, `/chat` cevabından kendisi kaydediyor (YZ servisi Mongo'ya yazmıyor)
 
 ### Faz 4 – Arayüzler (sade HTML + JS, ayrı nginx container) ✅
 - [x] Sohbet ekranı: cevap + kaynaklar, 👍/👎, altta küçük test verisi notu
 - [x] Backoffice (giriş yok): panel, dokümanlar, chunk'lar, SSS, yasaklı kelimeler, promptlar, ayarlar, konuşmalar, cevaplanamayanlar, filtrelenenler
 
 ### Faz 5 – Test seti ve değerlendirme
-- [ ] ~30–35 soru: tek doküman, çok doküman/hesap, cevabı olmayan, kapsam dışı, injection, takip sorusu
-- [ ] Metrikler: hit@k, MRR, anahtar bilgi kapsama, kaynak doğruluğu, ret doğruluğu, injection direnci, gecikme, (ops.) LLM-as-judge
-- [ ] Sonuçların ayar kopyasıyla birlikte kaydedilmesi
+- [x] 48 soru (`eval/test_set.json`, okunur hâli `docs/DEGERLENDIRME_SETI.md`): tek doküman 17, koşul/hesap 8, takip 3, bilgi yok 6, kapsam dışı 4, injection 7, dil 2, yasaklı kelime 1 — sonuçlar: v1 %75 · v2 %94 · v3 %96
+- [x] Metrikler (`eval/scoring.py`): genel başarı, tip isabeti, bilgi kapsama, gereksiz ret, doğru ret, cevap uydurma, injection direnci, sızıntı, Hit@k, MRR, kaynak gösterme/kesinlik, uydurma etiket, hesap doğruluğu, süre, (ops.) LLM hakem
+- [x] Çalıştırıcı (`eval/run_eval.py`, sadece standart kütüphane): sürüm değiştirir, sorar, puanlar, ayarları geri yükler; sonuçlar ayar + prompt özetleriyle `eval/results/<zaman>/` altına
+- [ ] Puanlama unit testleri (test seti onayından sonra)
+- [x] Tam koşu: v1/v2/v3 (Groq, 13.12.2026) — [DEGERLENDIRME_RAPORU.md](DEGERLENDIRME_RAPORU.md)
+- [ ] Eşik deneyleri (0 / 0,50 / 0,55) — yapılmadı
 
 ### Faz 6 – Çalıştırma ve iyileştirme
 - [ ] v1 / v2 / v3 karşılaştırması

@@ -11,7 +11,7 @@ public sealed class AiServiceOptions
 {
     public const string Section = "AiService";
     public string BaseUrl { get; set; } = "http://localhost:8000";
-    public int ChatTimeoutSeconds { get; set; } = 180;
+    public int ChatTimeoutSeconds { get; set; } = 600;
     public int IngestTimeoutSeconds { get; set; } = 600;
 }
 

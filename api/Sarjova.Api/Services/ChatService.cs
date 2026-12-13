@@ -72,6 +72,7 @@ public sealed class ChatService(
             assistant.Retrieved = (result.Retrieved ?? [])
                 .Select(r => new RetrievedRef { ChunkKey = r.ChunkId, Score = r.Score }).ToList();
             ApplySecurity(assistant, result);
+            assistant.Diagnostics = MapDiagnostics(result.Diagnostics);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -95,6 +96,19 @@ public sealed class ChatService(
             assistant.Sources.Select(s => new ChatSourceDto(s.ChunkKey, s.DocTitle, s.Section, s.SourceFile)).ToList(),
             assistant.LatencyMs,
             appOptions.Value.TestDataNotice);
+    }
+
+    private static AnswerDiagnostics? MapDiagnostics(AiDiagnostics? d)
+    {
+        if (d is null) return null;
+        var checks = (d.MathChecks ?? []).Select(c => new MathCheck
+            { Expression = c.Expression, Stated = c.Stated, Computed = c.Computed, Ok = c.Ok }).ToList();
+        return new AnswerDiagnostics
+        {
+            RouterMs = d.RouterMs, LlmMs = d.LlmMs, PromptTokens = d.PromptTokens, CompletionTokens = d.CompletionTokens,
+            Truncated = d.Truncated, RouterError = d.RouterError, InventedCitations = d.InventedCitations ?? [],
+            SearchQuery = d.SearchQuery, MathChecks = checks, MathError = checks.Any(c => !c.Ok),
+        };
     }
 
     /// <summary>

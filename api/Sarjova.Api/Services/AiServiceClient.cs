@@ -66,6 +66,23 @@ public sealed record AiSecurity(
     [property: JsonPropertyName("risk")] string? Risk,
     [property: JsonPropertyName("signals")] List<AiSecuritySignal>? Signals);
 
+public sealed record AiMathCheck(
+    [property: JsonPropertyName("expression")] string Expression,
+    [property: JsonPropertyName("stated")] double Stated,
+    [property: JsonPropertyName("computed")] double Computed,
+    [property: JsonPropertyName("ok")] bool Ok);
+
+public sealed record AiDiagnostics(
+    [property: JsonPropertyName("router_ms")] int? RouterMs,
+    [property: JsonPropertyName("llm_ms")] int? LlmMs,
+    [property: JsonPropertyName("prompt_tokens")] int? PromptTokens,
+    [property: JsonPropertyName("completion_tokens")] int? CompletionTokens,
+    [property: JsonPropertyName("truncated")] bool Truncated,
+    [property: JsonPropertyName("router_error")] string? RouterError,
+    [property: JsonPropertyName("invented_citations")] List<string>? InventedCitations,
+    [property: JsonPropertyName("search_query")] string? SearchQuery,
+    [property: JsonPropertyName("math_checks")] List<AiMathCheck>? MathChecks);
+
 public sealed record AiChatResponse(
     [property: JsonPropertyName("answer")] string Answer,
     [property: JsonPropertyName("answer_type")] string AnswerType,
@@ -76,7 +93,8 @@ public sealed record AiChatResponse(
     [property: JsonPropertyName("sources")] List<AiSource>? Sources,
     [property: JsonPropertyName("retrieved")] List<AiRetrieved>? Retrieved,
     [property: JsonPropertyName("latency_ms")] int? LatencyMs,
-    [property: JsonPropertyName("security")] AiSecurity? Security = null);
+    [property: JsonPropertyName("security")] AiSecurity? Security = null,
+    [property: JsonPropertyName("diagnostics")] AiDiagnostics? Diagnostics = null);
 
 public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> options, ILogger<AiServiceClient> logger)
 {
@@ -94,6 +112,30 @@ public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> 
         catch (Exception) when (!ct.IsCancellationRequested)
         {
             return false;
+        }
+    }
+
+    /// <summary>YZ servisinde GEMINI_API_KEY tanımlı mı? Servise ulaşılamazsa null.</summary>
+    public Task<bool?> GeminiKeyConfiguredAsync(CancellationToken ct) => KeyConfiguredAsync("gemini_key_configured", ct);
+
+    /// <summary>YZ servisinde GROQ_API_KEY tanımlı mı? Servise ulaşılamazsa null.</summary>
+    public Task<bool?> GroqKeyConfiguredAsync(CancellationToken ct) => KeyConfiguredAsync("groq_key_configured", ct);
+
+    private async Task<bool?> KeyConfiguredAsync(string field, CancellationToken ct)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+            using var resp = await http.GetAsync("/health", cts.Token);
+            if (!resp.IsSuccessStatusCode) return null;
+            using var doc = await System.Text.Json.JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(cts.Token), cancellationToken: cts.Token);
+            return doc.RootElement.TryGetProperty("llm", out var llm) && llm.TryGetProperty(field, out var k)
+                ? k.GetBoolean() : null;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
         }
     }
 
@@ -126,6 +168,14 @@ public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> 
         using var resp = await http.PostAsJsonAsync("/chat", request, cts.Token);
         await EnsureSuccess(resp, "chat", cts.Token);
         return (await resp.Content.ReadFromJsonAsync<AiChatResponse>(cts.Token))!;
+    }
+
+    /// <summary>Teşhis amaçlı arama (YZ servisi /search). Cevap olduğu gibi (JSON metni) döndürülür.</summary>
+    public async Task<(int Status, string Body)> SearchAsync(object request, CancellationToken ct)
+    {
+        using var cts = Timeout(ct, _opt.ChatTimeoutSeconds);
+        using var resp = await http.PostAsJsonAsync("/search", request, cts.Token);
+        return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync(cts.Token));
     }
 
     /// <summary>YZ servisine önbelleğini yenilemesini söyler. Hata olursa sadece loglar;

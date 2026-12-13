@@ -12,6 +12,7 @@ public sealed record ChunkActiveRequest(bool Active);
 public sealed record BannedWordRequest(string Word);
 public sealed record PromptUpdateRequest(string Content);
 public sealed record ReviewRequest(ReviewStatus Status);
+public sealed record SearchTestRequest(string Query, string? Mode, int? TopK, double? Threshold);
 
 public sealed record ChunkDto(
     string Id, string DocumentId, string ChunkKey, int Order, string DocTitle, string Section, int Page,
@@ -42,6 +43,26 @@ public static class AdminEndpoints
         MapSettings(admin.MapGroup("/settings").WithTags("Backoffice - Ayarlar"));
         MapLogs(admin.MapGroup("").WithTags("Backoffice - Konuşmalar"));
         MapSecurity(admin.MapGroup("/security").WithTags("Backoffice - Şüpheli mesajlar"));
+
+        admin.MapPost("/search-test", async (SearchTestRequest req, AiServiceClient ai, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.Query)) return Results.BadRequest(new { error = "Soru boş olamaz." });
+            try
+            {
+                var (status, body) = await ai.SearchAsync(new
+                {
+                    query = req.Query.Trim(),
+                    mode = string.IsNullOrWhiteSpace(req.Mode) ? null : req.Mode,
+                    top_k = req.TopK,
+                    threshold = req.Threshold,
+                }, ct);
+                return Results.Content(body, "application/json", statusCode: status);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                return Results.Json(new { error = $"YZ servisine ulaşılamadı: {ex.Message}" }, statusCode: 502);
+            }
+        }).WithTags("Backoffice - Arama testi").WithSummary("Bir sorunun hangi chunk'ları getirdiğini skorlarıyla gösterir");
     }
 
     private static void MapSecurity(RouteGroupBuilder g)
@@ -153,7 +174,13 @@ public static class AdminEndpoints
                 suspiciousUnreviewed = await db.Messages.CountDocumentsAsync(
                     x => x.Role == "assistant" && x.Suspicious && x.Review == ReviewStatus.New, cancellationToken: ct),
                 activePromptVersion = settings.ActivePromptVersion,
-                chatModel = settings.ChatModel,
+                llmProvider = settings.LlmProvider.ToString(),
+                chatModel = settings.LlmProvider switch
+                {
+                    LlmProvider.Gemini => settings.GeminiModel,
+                    LlmProvider.Groq => settings.GroqModel,
+                    _ => settings.ChatModel,
+                },
                 configVersion = settings.ConfigVersion,
                 aiServiceHealthy = await ai.IsHealthyAsync(ct),
             });
@@ -325,7 +352,7 @@ public static class AdminEndpoints
                 catch (System.Text.Json.JsonException ex) { return Results.BadRequest(new { error = $"Few-shot geçerli bir JSON değil: {ex.Message}" }); }
             }
             var result = await db.Prompts.UpdateOneAsync(x => x.Version == version && x.Name == name,
-                Builders<PromptTemplate>.Update.Set(x => x.Content, req.Content).Set(x => x.UpdatedAt, DateTime.UtcNow),
+                Builders<PromptTemplate>.Update.Set(x => x.Content, req.Content).Set(x => x.Customized, true).Set(x => x.UpdatedAt, DateTime.UtcNow),
                 cancellationToken: ct);
             if (result.MatchedCount == 0) return Results.NotFound();
             await config.BumpAsync(ct);
@@ -338,14 +365,28 @@ public static class AdminEndpoints
         g.MapGet("", async (ConfigService config, CancellationToken ct) => Results.Ok(await config.GetAsync(ct)))
             .WithSummary("Ayarları getir");
 
-        g.MapPut("", async (AppSettings input, ConfigService config, MongoContext db, CancellationToken ct) =>
+        g.MapPut("", async (AppSettings input, ConfigService config, MongoContext db, AiServiceClient ai, CancellationToken ct) =>
         {
             var errors = new List<string>();
             if (input.TopK is < 1 or > 20) errors.Add("top_k 1 ile 20 arasında olmalı.");
             if (input.Temperature is < 0 or > 2) errors.Add("Temperature 0 ile 2 arasında olmalı.");
             if (input.HistoryTurns is < 0 or > 10) errors.Add("Hatırlanacak tur sayısı 0 ile 10 arasında olmalı.");
             if (input.SimilarityThreshold is < 0 or > 1) errors.Add("Benzerlik eşiği 0 ile 1 arasında olmalı.");
-            if (string.IsNullOrWhiteSpace(input.ChatModel)) errors.Add("Model adı boş olamaz.");
+            if (input.LlmProvider == LlmProvider.Ollama && string.IsNullOrWhiteSpace(input.ChatModel))
+                errors.Add("Ollama model adı boş olamaz.");
+            if (input.LlmProvider == LlmProvider.Gemini)
+            {
+                if (string.IsNullOrWhiteSpace(input.GeminiModel)) errors.Add("Gemini model adı boş olamaz.");
+                // Anahtar .env'de (git'e girmez); YZ servisi tanımlı olup olmadığını /health'te söyler
+                if (await ai.GeminiKeyConfiguredAsync(ct) == false)
+                    errors.Add("Gemini seçildi ama YZ servisinde GEMINI_API_KEY tanımlı değil (.env dosyasına ekleyip servisi yeniden başlatın).");
+            }
+            if (input.LlmProvider == LlmProvider.Groq)
+            {
+                if (string.IsNullOrWhiteSpace(input.GroqModel)) errors.Add("Groq model adı boş olamaz.");
+                if (await ai.GroqKeyConfiguredAsync(ct) == false)
+                    errors.Add("Groq seçildi ama YZ servisinde GROQ_API_KEY tanımlı değil (.env dosyasına ekleyip servisi yeniden başlatın).");
+            }
             if (!await db.Prompts.Find(x => x.Version == input.ActivePromptVersion).AnyAsync(ct))
                 errors.Add($"'{input.ActivePromptVersion}' adlı bir prompt sürümü yok.");
             if (errors.Count > 0) return Results.BadRequest(new { error = string.Join(" ", errors) });
