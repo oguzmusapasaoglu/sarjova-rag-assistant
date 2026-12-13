@@ -24,6 +24,8 @@ class RuntimeSettings(_CamelModel):
     chat_model: str = "qwen2.5:7b"          # Ollama modeli
     gemini_model: str = "gemini-3.6-flash"
     gemini_fallback_model: str = "gemini-3.8-flash"
+    groq_model: str = "openai/gpt-oss-120b"
+    groq_fallback_model: str = "openai/gpt-oss-20b"
     embed_model: str = "bge-m3"
     temperature: float = 0.1
     top_k: int = 4

@@ -255,7 +255,7 @@ def main() -> None:
     p.add_argument("--ids", default="", help="Sadece bu sorular (virgülle)")
     p.add_argument("--threshold", type=float, default=None, help="Benzerlik eşiği (değerlendirme süresince)")
     p.add_argument("--retrieval-mode", default=None, choices=["Hybrid", "Vector", "Bm25"])
-    p.add_argument("--provider", default=None, choices=["ollama", "gemini"],
+    p.add_argument("--provider", default=None, choices=["ollama", "gemini", "groq"],
                    help="Cevap üretimi sağlayıcısı (değerlendirme süresince; varsayılan: backoffice ayarı)")
     p.add_argument("--judge", action="store_true", help="LLM hakem puanlarını da hesapla")
     p.add_argument("--timeout", type=float, default=600, help="Soru başına süre sınırı (sn)")
@@ -284,14 +284,15 @@ def main() -> None:
         f"{health.get('chunks')} chunk, embedding eksik: {(health.get('embeddings') or {}).get('missing')}")
     llm_info = health.get("llm") or {"provider": "ollama"}
     provider = (args.provider or original.get("llmProvider") or "Ollama").lower()
-    models = ([original.get("geminiModel"), original.get("geminiFallbackModel")] if provider == "gemini"
-              else [original.get("chatModel")])
+    models = {"gemini": [original.get("geminiModel"), original.get("geminiFallbackModel")],
+              "groq": [original.get("groqModel"), original.get("groqFallbackModel")]}.get(provider,
+                                                                                           [original.get("chatModel")])
     llm_info = {**llm_info, "provider": provider, "models": [m for m in models if m]}
     log(f"- Cevap üretimi: {provider} ({', '.join(llm_info['models'])})"
         + (" — --provider ile ayarlardan geçici olarak değiştirilecek" if args.provider else ""))
-    if provider == "gemini" and llm_info.get("gemini_key_configured") is False:
-        sys.exit("HATA: Gemini seçili ama YZ servisinde GEMINI_API_KEY tanımlı değil (.env).")
-    delay = args.delay if args.delay is not None else (2.0 if provider == "gemini" else 0.0)
+    if llm_info.get(f"{provider}_key_configured") is False:
+        sys.exit(f"HATA: {provider} seçili ama YZ servisinde {provider.upper()}_API_KEY tanımlı değil (.env).")
+    delay = args.delay if args.delay is not None else {"gemini": 2.0, "groq": 2.0}.get(provider, 0.0)
     if delay:
         log(f"- Sorular arası bekleme: {delay} sn (ücretsiz katmanın dakikalık istek sınırı için; --delay ile değişir)")
     if args.judge and provider != "ollama":
@@ -340,11 +341,16 @@ def main() -> None:
                 sys.exit("HATA: Isınma sorusu cevaplanamadı; model çalışmıyor veya çok yavaş (GPU kullanılmıyor olabilir).\n"
                          "Kontrol: docker compose exec ollama nvidia-smi  ·  docker compose exec ollama ollama ps")
             log(f"\n== {v} ({len(items)} soru) ==")
+            errors_in_row = 0
             for n, item in enumerate(items, start=1):
                 if delay and n > 1:
                     time.sleep(delay)
                 response, elapsed = ask(args.ai, f"{run_id}-{v}", item, args.timeout)
                 score = score_item(item, response)
+                errors_in_row = errors_in_row + 1 if score["answer_type"] == "error" else 0
+                if errors_in_row >= 3:
+                    sys.exit(f"HATA: Üst üste 3 soru hata verdi (son: {response.get('error', '')[:300]}).\n"
+                             "Sağlayıcının kotası dolmuş olabilir; sonuçlar eksik olacağı için durduruldu.")
                 entry = {"score": score, "response": response}
                 if args.judge:
                     entry["judge"] = judge(args.ollama, settings.get("chatModel"), judge_tpl, item, response, texts)

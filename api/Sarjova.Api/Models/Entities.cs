@@ -95,7 +95,7 @@ public enum BannedWordAction { Reject, Mask }
 public enum RetrievalMode { Hybrid, Vector, Bm25 }
 
 /// <summary>Cevap üretimini (router + cevap) yapan sağlayıcı. Embedding her durumda Ollama'dadır.</summary>
-public enum LlmProvider { Ollama, Gemini }
+public enum LlmProvider { Ollama, Gemini, Groq }
 
 /// <summary>Tek kayıtlık global ayar dokümanı. Her değişiklikte ConfigVersion artar.</summary>
 public sealed class AppSettings
@@ -111,6 +111,9 @@ public sealed class AppSettings
     public string GeminiModel { get; set; } = "gemini-3.6-flash";
     /// <summary>Ana Gemini modeli yoğunsa (503) veya kotası dolduysa (429) kullanılır.</summary>
     public string GeminiFallbackModel { get; set; } = "gemini-3.8-flash";
+    /// <summary>Groq (OpenAI uyumlu, ücretsiz katman). Limitler model başınadır; yedek model ayrı kota demektir.</summary>
+    public string GroqModel { get; set; } = "openai/gpt-oss-120b";
+    public string GroqFallbackModel { get; set; } = "openai/gpt-oss-20b";
     public string EmbedModel { get; set; } = "bge-m3";
     public double Temperature { get; set; } = 0.1;
     public int TopK { get; set; } = 4;

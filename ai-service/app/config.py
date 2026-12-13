@@ -43,6 +43,9 @@ class Settings:
     # Burada sadece GİZLİ olan anahtar var: .env'den gelir, git'e ve veritabanına girmez.
     # https://aistudio.google.com/apikey
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
+    # Groq (OpenAI uyumlu, ücretsiz katman; Gemini kotası dolduğunda alternatif). https://console.groq.com/keys
+    groq_api_key: str = os.getenv("GROQ_API_KEY", "")
+    groq_base_url: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
     # Düşünme seviyesi: minimal | low | medium | high (düşük = hızlı ve az token)
     gemini_thinking_level: str = os.getenv("GEMINI_THINKING_LEVEL", "low")
     gemini_timeout: float = float(os.getenv("GEMINI_TIMEOUT", "60"))

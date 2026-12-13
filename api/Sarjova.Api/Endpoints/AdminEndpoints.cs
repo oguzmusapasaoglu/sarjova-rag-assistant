@@ -175,7 +175,12 @@ public static class AdminEndpoints
                     x => x.Role == "assistant" && x.Suspicious && x.Review == ReviewStatus.New, cancellationToken: ct),
                 activePromptVersion = settings.ActivePromptVersion,
                 llmProvider = settings.LlmProvider.ToString(),
-                chatModel = settings.LlmProvider == LlmProvider.Gemini ? settings.GeminiModel : settings.ChatModel,
+                chatModel = settings.LlmProvider switch
+                {
+                    LlmProvider.Gemini => settings.GeminiModel,
+                    LlmProvider.Groq => settings.GroqModel,
+                    _ => settings.ChatModel,
+                },
                 configVersion = settings.ConfigVersion,
                 aiServiceHealthy = await ai.IsHealthyAsync(ct),
             });
@@ -375,6 +380,12 @@ public static class AdminEndpoints
                 // Anahtar .env'de (git'e girmez); YZ servisi tanımlı olup olmadığını /health'te söyler
                 if (await ai.GeminiKeyConfiguredAsync(ct) == false)
                     errors.Add("Gemini seçildi ama YZ servisinde GEMINI_API_KEY tanımlı değil (.env dosyasına ekleyip servisi yeniden başlatın).");
+            }
+            if (input.LlmProvider == LlmProvider.Groq)
+            {
+                if (string.IsNullOrWhiteSpace(input.GroqModel)) errors.Add("Groq model adı boş olamaz.");
+                if (await ai.GroqKeyConfiguredAsync(ct) == false)
+                    errors.Add("Groq seçildi ama YZ servisinde GROQ_API_KEY tanımlı değil (.env dosyasına ekleyip servisi yeniden başlatın).");
             }
             if (!await db.Prompts.Find(x => x.Version == input.ActivePromptVersion).AnyAsync(ct))
                 errors.Add($"'{input.ActivePromptVersion}' adlı bir prompt sürümü yok.");

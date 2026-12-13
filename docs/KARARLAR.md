@@ -87,3 +87,10 @@ Playmetric'teki yöntem: unit testler için önce numaralı senaryo listesi çı
 - **Cevaptaki `model` alanı** cevabı gerçekten üreten modeldir (yedek devreye girdiyse o görünür).
 - **Değerlendirme:** Gemini'de sorular arası varsayılan 2 sn bekleme (ücretsiz katmanın dakikalık sınırı); LLM hakem Gemini modunda atlanır.
 - Not: Gemini'ye giden içerik kurgusal test verisidir (Şarjova); gerçek kişi/kurum verisi yoktur.
+
+## Groq sağlayıcısı (13.12.2026)
+- Değerlendirme koşusunda Gemini'nin ücretsiz günlük kotası iki modelde de doldu (429 RESOURCE_EXHAUSTED); kota ertesi gün sıfırlanıyor. Pizza chatbot'taki yedek sağlayıcı **Groq** üçüncü seçenek olarak eklendi (backoffice > Ayarlar > Cevap üretimi).
+- OpenAI uyumlu API, `openai/gpt-oss-120b` → yedek `openai/gpt-oss-20b` (kota model başına). `reasoning_effort: low`; JSON modu router için çalışıyor (doğrulandı).
+- Ücretsiz katman: model başına dakikada 8.000 token, günde 1.000 istek. 429'daki bekleme ≤ 65 sn ise beklenip aynı modelle tekrar denenir (dakikalık pencere), daha uzunsa yedek modele geçilir.
+- Anahtar `.env`'de (`GROQ_API_KEY`); anahtar yokken Groq seçilirse API kaydetmez.
+- Değerlendirme betiği üst üste 3 hata alırsa durur (kota dolunca eksik sonuç üretmesin).

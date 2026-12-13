@@ -1,11 +1,14 @@
 """Gemini istemcisi ve sağlayıcı seçimi (backoffice ayarı). Gerçek Gemini'ye istek atılmaz: sahte SDK istemcisi."""
+import json
 from types import SimpleNamespace
+
+import httpx
 
 import pytest
 from google.genai import errors
 
 from app import llm as llm_module
-from app.llm import ChatBackends, GeminiClient, retry_delay_seconds, to_gemini
+from app.llm import ChatBackends, GeminiClient, OpenAICompatClient, retry_delay_seconds, to_gemini
 from app.models import RuntimeSettings
 from app.ollama_client import LLMError, OllamaClient
 
@@ -200,9 +203,88 @@ def test_GM12c_bilinmeyen_saglayici_hata():
 
 def test_GM12d_anahtar_yoksa_gemini_seciminde_hata_ollama_calisir(monkeypatch):
     monkeypatch.setattr(llm_module, "settings", SimpleNamespace(gemini_api_key="", gemini_thinking_level="low",
-                                                               gemini_timeout=60))
+                                                               gemini_timeout=60, groq_api_key=""))
     b = ChatBackends(OllamaClient())
     assert b.select(settings_(llmProvider="ollama"))[1] == "qwen2.5:7b"
     with pytest.raises(LLMError, match="GEMINI_API_KEY"):
         b.select(settings_(llmProvider="gemini"))
     assert b.describe(settings_(llmProvider="gemini"))["gemini_key_configured"] is False
+
+
+# ---------------------------------------------------------------------------
+# GQ — Groq (OpenAI uyumlu) istemcisi
+# ---------------------------------------------------------------------------
+def groq(*outcomes):
+    """outcomes: (status, body dict | str, headers) — sırayla."""
+    calls, waits = [], []
+    queue = list(outcomes)
+
+    def handler(request: httpx.Request):
+        calls.append(json.loads(request.content))
+        status, body, headers = queue.pop(0)
+        if isinstance(body, dict):
+            return httpx.Response(status, json=body, headers=headers)
+        return httpx.Response(status, text=body, headers=headers)
+
+    async def fake_sleep(s):
+        waits.append(s)
+    c = OpenAICompatClient(api_key="k", base_url="https://groq.test/v1", transport=httpx.MockTransport(handler),
+                           sleep=fake_sleep)
+    return c, calls, waits
+
+
+def ok(text="Cevap [K1]."):
+    return (200, {"choices": [{"message": {"role": "assistant", "content": f"  {text}  "}}],
+                  "usage": {"prompt_tokens": 1500, "completion_tokens": 60}}, {})
+
+
+async def test_GQ1_istek_ve_cevap():
+    c, calls, _ = groq(ok())
+    r = await c.chat(MSGS, "openai/gpt-oss-120b", temperature=0.0, json_format=True, fallback_model="openai/gpt-oss-20b")
+    body = calls[0]
+    assert body["model"] == "openai/gpt-oss-120b" and body["messages"] == MSGS and body["temperature"] == 0.0
+    assert body["response_format"] == {"type": "json_object"} and body["reasoning_effort"] == "low"
+    assert (r.content, r.prompt_tokens, r.completion_tokens, r.model) == ("Cevap [K1].", 1500, 60, "openai/gpt-oss-120b")
+
+
+async def test_GQ2_json_yoksa_response_format_yok_gpt_oss_degilse_reasoning_yok():
+    c, calls, _ = groq(ok())
+    await c.chat(MSGS, "llama-3.3-70b-versatile")
+    assert "response_format" not in calls[0] and "reasoning_effort" not in calls[0]
+
+
+@pytest.mark.parametrize("seconds", ["7", "58"])
+async def test_GQ3_dakikalik_429_bekleyip_ayni_model(seconds):
+    c, calls, waits = groq((429, "rate limit: tokens per minute", {"retry-after": seconds}), ok())
+    r = await c.chat(MSGS, "m1", fallback_model="m2")
+    assert waits == [float(seconds)] and r.model == "m1" and [x["model"] for x in calls] == ["m1", "m1"]
+
+
+async def test_GQ4_uzun_429_yedege_ve_atlanir():
+    c, calls, waits = groq((429, "Please try again in 25m0s. tokens per day", {"retry-after": "1500"}), ok(), ok())
+    assert (await c.chat(MSGS, "m1", fallback_model="m2")).model == "m2"
+    assert (await c.chat(MSGS, "m1", fallback_model="m2")).model == "m2"
+    assert waits == [] and [x["model"] for x in calls] == ["m1", "m2", "m2"]
+    assert "m1" in c.cooling()
+
+
+async def test_GQ5_5xx_bir_tekrar_sonra_yedek():
+    c, calls, waits = groq((503, "busy", {}), (503, "busy", {}), ok())
+    r = await c.chat(MSGS, "m1", fallback_model="m2")
+    assert r.model == "m2" and waits == [1.5]
+
+
+async def test_GQ6_kalici_hata_ve_anahtar_yok():
+    c, calls, _ = groq((401, "invalid api key", {}))
+    with pytest.raises(LLMError, match="401"):
+        await c.chat(MSGS, "m1", fallback_model="m2")
+    assert len(calls) == 1
+    with pytest.raises(LLMError, match="GROQ_API_KEY"):
+        OpenAICompatClient(api_key="")
+
+
+def test_GQ7_groq_secimi_modeller_ayardan():
+    fake = object()
+    b = ChatBackends(OllamaClient(), groq_factory=lambda: fake)
+    client_, model, extra = b.select(settings_(llmProvider="groq", groqModel="g1", groqFallbackModel="g2"))
+    assert client_ is fake and model == "g1" and extra == {"fallback_model": "g2"}

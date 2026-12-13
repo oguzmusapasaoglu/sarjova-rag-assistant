@@ -116,7 +116,12 @@ public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> 
     }
 
     /// <summary>YZ servisinde GEMINI_API_KEY tanımlı mı? Servise ulaşılamazsa null.</summary>
-    public async Task<bool?> GeminiKeyConfiguredAsync(CancellationToken ct)
+    public Task<bool?> GeminiKeyConfiguredAsync(CancellationToken ct) => KeyConfiguredAsync("gemini_key_configured", ct);
+
+    /// <summary>YZ servisinde GROQ_API_KEY tanımlı mı? Servise ulaşılamazsa null.</summary>
+    public Task<bool?> GroqKeyConfiguredAsync(CancellationToken ct) => KeyConfiguredAsync("groq_key_configured", ct);
+
+    private async Task<bool?> KeyConfiguredAsync(string field, CancellationToken ct)
     {
         try
         {
@@ -125,7 +130,7 @@ public sealed class AiServiceClient(HttpClient http, IOptions<AiServiceOptions> 
             using var resp = await http.GetAsync("/health", cts.Token);
             if (!resp.IsSuccessStatusCode) return null;
             using var doc = await System.Text.Json.JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(cts.Token), cancellationToken: cts.Token);
-            return doc.RootElement.TryGetProperty("llm", out var llm) && llm.TryGetProperty("gemini_key_configured", out var k)
+            return doc.RootElement.TryGetProperty("llm", out var llm) && llm.TryGetProperty(field, out var k)
                 ? k.GetBoolean() : null;
         }
         catch (Exception) when (!ct.IsCancellationRequested)

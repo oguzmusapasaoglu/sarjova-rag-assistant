@@ -49,6 +49,8 @@ public static class InternalEndpoints
                     settings.ChatModel,
                     settings.GeminiModel,
                     settings.GeminiFallbackModel,
+                    settings.GroqModel,
+                    settings.GroqFallbackModel,
                     settings.EmbedModel,
                     settings.Temperature,
                     settings.TopK,

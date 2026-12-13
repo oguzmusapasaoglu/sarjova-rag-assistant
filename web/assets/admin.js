@@ -484,10 +484,12 @@
         <h2>Prompt ve model</h2>
         <div class="form-grid">
           ${field("Aktif prompt sürümü", `<select class="select" id="sPrompt">${versions.map(v => opt(v, s.activePromptVersion, v)).join("")}</select>`, "v1: naive · v2: yapılandırılmış · v3: few-shot + router")}
-          ${field("Cevap üretimi", `<select class="select" id="sProvider">${opt("Ollama", s.llmProvider, "Ollama (yerel model)")}${opt("Gemini", s.llmProvider, "Gemini (bulut)")}</select>`, "Router ve cevabı üreten model. Embedding her durumda Ollama'da (bge-m3). Gemini'nin API anahtarı .env dosyasında durur.")}
+          ${field("Cevap üretimi", `<select class="select" id="sProvider">${opt("Ollama", s.llmProvider, "Ollama (yerel model)")}${opt("Gemini", s.llmProvider, "Gemini (bulut)")}${opt("Groq", s.llmProvider, "Groq (bulut)")}</select>`, "Router ve cevabı üreten model. Embedding her durumda Ollama'da (bge-m3). Bulut sağlayıcıların API anahtarları .env dosyasında durur.")}
           ${field("Sohbet modeli (Ollama)", `<input class="input" id="sModel" value="${esc(s.chatModel)}">`, "Modelin Ollama'da indirilmiş olması gerekir.")}
           ${field("Gemini modeli", `<input class="input" id="sGemini" value="${esc(s.geminiModel || "")}">`, "Örn. gemini-3.6-flash")}
           ${field("Gemini yedek modeli", `<input class="input" id="sGeminiFb" value="${esc(s.geminiFallbackModel || "")}">`, "Ana model yoğunsa (503) veya kotası dolduysa (429) kullanılır.")}
+          ${field("Groq modeli", `<input class="input" id="sGroq" value="${esc(s.groqModel || "")}">`, "Örn. openai/gpt-oss-120b")}
+          ${field("Groq yedek modeli", `<input class="input" id="sGroqFb" value="${esc(s.groqFallbackModel || "")}">`, "Groq'ta kota model başınadır; yedek model ayrı kota demektir.")}
           ${field("Temperature", `<input class="input" id="sTemp" type="number" min="0" max="2" step="0.05" value="${s.temperature}">`, "0 = tutarlı, yüksek = yaratıcı. Destek için düşük önerilir.")}
           ${field("Embedding modeli", `<input class="input" value="${esc(s.embedModel)}" disabled>`, "Değişirse tüm vektörler yeniden hesaplanmalı; bu yüzden panelden değiştirilemez.")}
         </div>
@@ -517,6 +519,8 @@
         chatModel: document.getElementById("sModel").value.trim(),
         geminiModel: document.getElementById("sGemini").value.trim(),
         geminiFallbackModel: document.getElementById("sGeminiFb").value.trim(),
+        groqModel: document.getElementById("sGroq").value.trim(),
+        groqFallbackModel: document.getElementById("sGroqFb").value.trim(),
         temperature: +document.getElementById("sTemp").value,
         topK: +document.getElementById("sTopK").value,
         retrievalMode: document.getElementById("sMode").value,

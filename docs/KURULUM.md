@@ -22,6 +22,7 @@ Bu kılavuz, sistemi hiç görmemiş birinin kendi bilgisayarında sıfırdan ay
 | Yol | Ne zaman | Hız |
 |---|---|---|
 | **Gemini (önerilen)** | Her bilgisayarda; GPU gerekmez | Cevap başına birkaç saniye |
+| Groq (bulut, ücretsiz) | Gemini kotası dolarsa; `.env`'de `GROQ_API_KEY` | Birkaç saniye (dakikalık token sınırında beklemeler olur) |
 | Ollama (yerel qwen2.5:7b) | İnternetsiz çalışmak istenirse; NVIDIA GPU varsa | GPU'da birkaç saniye, **GPU'suz 1–3 dakika** |
 
 Her iki yolda da arama için kullanılan embedding modeli (bge-m3, 1,2 GB) bilgisayarda, Ollama container'ında çalışır.
@@ -153,7 +154,7 @@ python eval/run_eval.py                                  # tamamı: 48 soru × 3
 - Gemini'de tamamı ~10–15 dk sürer (ücretsiz katmanın dakikalık sınırı için sorular arası 2 sn beklenir).
 - Betik ayarları değerlendirme süresince değiştirir, bitince eski hâline getirir.
 - Sonuç: `eval/results/<tarih-saat>/summary.md` (rapor), `results.csv` (Excel), `run.json` (ham cevaplar).
-- Seçenekler: `--provider gemini|ollama`, `--threshold 0.50`, `--delay 3`, `--judge` (sadece Ollama'da).
+- Seçenekler: `--provider gemini|groq|ollama`, `--threshold 0.50`, `--delay 3`, `--judge` (sadece Ollama'da).
 
 Test setinin içeriği: [DEGERLENDIRME_SETI.md](DEGERLENDIRME_SETI.md)
 
@@ -169,7 +170,7 @@ Test setinin içeriği: [DEGERLENDIRME_SETI.md](DEGERLENDIRME_SETI.md)
 | Her şey yavaş, `docker` komutları bile cevap vermiyor | WSL belleği doldu (yerel model + bilgisayardaki ayrı bir Ollama) | Bilgisayarda kurulu Ollama varsa kapatın (tepsi simgesi → Quit). Docker Desktop → Restart; olmazsa `wsl --shutdown` |
 | Ayarlar'da Gemini kaydedilmiyor: "GEMINI_API_KEY tanımlı değil" | Anahtar `.env`'de yok veya servis eski `.env` ile çalışıyor | `.env`'e anahtarı ekleyip `docker compose up -d` |
 | Gemini cevabında "400 … API key not valid" | Anahtar hatalı/eksik kopyalanmış | `.env`'deki anahtarı kontrol edip `docker compose up -d` |
-| Gemini "429" / kota | Ücretsiz katman sınırı | Sistem otomatik yedek modele geçer; günlük kota dolduysa ertesi gün veya Ayarlar'da başka model |
+| Gemini "429 RESOURCE_EXHAUSTED" | Ücretsiz günlük kota doldu (iki model) | Ayarlar'da **Groq** seçin (`.env`'de `GROQ_API_KEY`) veya ertesi gün |
 | `/health` → `"cache_loaded": false` veya `"missing"` > 0 | İlk açılışta modeller iniyor / embedding hesaplanıyor | Birkaç dakika bekleyin; `docker compose logs -f ollama-init` |
 | Değerlendirme yarıda kesildi, sistem farklı prompt sürümüyle çalışıyor | Betik ayarı geri alamadı | Ayarlar → aktif prompt sürümü **v3** → Kaydet |
 | Port kullanımda hatası | 8080/5080/8000/27017/11434 başka uygulamada | `.env`'de `WEB_PORT`, `API_PORT`… değiştirin |

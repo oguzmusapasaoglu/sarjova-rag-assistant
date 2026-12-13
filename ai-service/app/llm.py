@@ -151,14 +151,104 @@ class GeminiClient:
         return {m: int(t - now) for m, t in self._cooldown_until.items() if t > now}
 
 
+class OpenAICompatClient:
+    """OpenAI uyumlu sohbet API'si (Groq). Pizza chatbot'taki openai_compatible() adaptörünün async hâli.
+
+    Zincir kuralları Gemini ile aynı: 5xx → aynı modelde bir tekrar, sonra yedek; 429 → sağlayıcının
+    önerdiği bekleme kısaysa (≤ 20 sn; Groq'ta dakikalık token sınırı) bekle ve tekrar, uzunsa yedeğe geç
+    ve modeli 10 dk atla; 4xx → doğrudan hata.
+    """
+
+    def __init__(self, api_key: str | None = None, base_url: str | None = None, label: str = "Groq",
+                 timeout: float = 60, transport=None, sleep=asyncio.sleep, short_wait_max: float = 65):
+        import httpx
+        # Groq'un ücretsiz katmanında model başına dakikada 8.000 token sınırı var; 429'daki retry-after
+        # genelde < 60 sn'dir (dakikalık pencere). Bunu günlük kota sanıp yedeğe geçmemek için 65 sn'ye kadar beklenir.
+        self.short_wait_max = short_wait_max
+        key = api_key if api_key is not None else settings.groq_api_key
+        if not key:
+            raise LLMError(f"Backoffice'te {label} seçili ama {label.upper()}_API_KEY tanımlı değil. "
+                           ".env dosyasına ekleyip YZ servisini yeniden başlatın.")
+        self.label = label
+        self._http = httpx.AsyncClient(base_url=(base_url or settings.groq_base_url).rstrip("/"),
+                                       headers={"Authorization": f"Bearer {key}"}, timeout=timeout,
+                                       transport=transport)
+        self._sleep = sleep
+        self._cooldown_until: dict[str, float] = {}
+
+    async def chat(self, messages: list[dict], model: str, temperature: float = 0.1, json_format: bool = False,
+                   num_ctx: int | None = None, fallback_model: str | None = None) -> ChatResult:
+        import httpx
+        models = list(dict.fromkeys(m for m in (model, fallback_model) if m))
+        if not models:
+            raise LLMError(f"{self.label} model adı boş (backoffice > Ayarlar).")
+        now = time.time()
+        chain = [m for m in models if self._cooldown_until.get(m, 0) <= now] or \
+            [min(models, key=lambda m: self._cooldown_until.get(m, 0))]
+
+        last = ""
+        for name in chain:
+            body = {"model": name, "messages": messages, "temperature": temperature}
+            if "gpt-oss" in name:
+                body["reasoning_effort"] = "low"      # düşünme token'ları da dakikalık sınıra sayılır
+            if json_format:
+                body["response_format"] = {"type": "json_object"}
+            for attempt in (1, 2):
+                started = time.perf_counter()
+                try:
+                    r = await self._http.post("/chat/completions", json=body)
+                except httpx.HTTPError as ex:
+                    last = f"ulaşılamadı: {ex or type(ex).__name__}"
+                    if attempt == 2:
+                        break
+                    await self._sleep(1.5)
+                    continue
+                if r.status_code < 400:
+                    data = r.json()
+                    msg = (data.get("choices") or [{}])[0].get("message") or {}
+                    usage = data.get("usage") or {}
+                    return ChatResult(content=(msg.get("content") or "").strip(),
+                                      prompt_tokens=usage.get("prompt_tokens"),
+                                      completion_tokens=usage.get("completion_tokens"),
+                                      ms=int((time.perf_counter() - started) * 1000), model=name)
+                last = f"{r.status_code}: {r.text[:300]}"
+                if r.status_code not in RETRYABLE:
+                    raise LLMError(f"{self.label} hatası ({name}, {last})")
+                delay = None
+                try:
+                    delay = float(r.headers.get("retry-after", ""))
+                except ValueError:
+                    delay = retry_delay_seconds(Exception(r.text))
+                if r.status_code == 429 and (delay is None or delay > self.short_wait_max):
+                    self._cooldown_until[name] = time.time() + QUOTA_COOLDOWN
+                    log.warning("%s %s kota doldu (429), %d sn atlanacak", self.label, name, QUOTA_COOLDOWN)
+                    break
+                if attempt == 2:
+                    break
+                await self._sleep(delay if delay is not None else 1.5)
+            log.warning("%s %s cevap veremedi, sıradaki modele geçiliyor", self.label, name)
+        raise LLMError(f"{self.label} cevap veremedi ({', '.join(chain)}): {last}")
+
+    def cooling(self) -> dict[str, int]:
+        now = time.time()
+        return {m: int(t - now) for m, t in self._cooldown_until.items() if t > now}
+
+
 class ChatBackends:
     """Ayardaki sağlayıcıya göre (her istekte) doğru istemciyi ve modelleri seçer.
     Gemini istemcisi ilk ihtiyaçta oluşturulur: anahtar yoksa Ollama modunda servis yine çalışır."""
 
-    def __init__(self, ollama: OllamaClient, gemini_factory=GeminiClient):
+    def __init__(self, ollama: OllamaClient, gemini_factory=GeminiClient, groq_factory=OpenAICompatClient):
         self.ollama = ollama
         self._gemini_factory = gemini_factory
         self._gemini: GeminiClient | None = None
+        self._groq_factory = groq_factory
+        self._groq: OpenAICompatClient | None = None
+
+    def groq(self) -> OpenAICompatClient:
+        if self._groq is None:
+            self._groq = self._groq_factory()
+        return self._groq
 
     def gemini(self) -> GeminiClient:
         if self._gemini is None:
@@ -170,13 +260,20 @@ class ChatBackends:
         provider = (s.llm_provider or "ollama").lower()
         if provider == "gemini":
             return self.gemini(), s.gemini_model, {"fallback_model": s.gemini_fallback_model}
+        if provider == "groq":
+            return self.groq(), s.groq_model, {"fallback_model": s.groq_fallback_model}
         if provider != "ollama":
-            raise LLMError(f"Bilinmeyen sağlayıcı: {provider!r} (ollama | gemini)")
+            raise LLMError(f"Bilinmeyen sağlayıcı: {provider!r} (ollama | gemini | groq)")
         return self.ollama, s.chat_model, {}
 
     def describe(self, s=None) -> dict:
         provider = (getattr(s, "llm_provider", None) or "ollama").lower()
-        info = {"provider": provider, "gemini_key_configured": bool(settings.gemini_api_key)}
+        info = {"provider": provider, "gemini_key_configured": bool(settings.gemini_api_key),
+                "groq_key_configured": bool(settings.groq_api_key)}
+        if provider == "groq":
+            info["models"] = [m for m in (s.groq_model, s.groq_fallback_model) if m]
+            if self._groq:
+                info["cooling"] = self._groq.cooling()
         if provider == "gemini":
             info["models"] = [m for m in (s.gemini_model, s.gemini_fallback_model) if m]
             info["thinking_level"] = settings.gemini_thinking_level
