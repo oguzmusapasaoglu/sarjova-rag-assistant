@@ -174,7 +174,8 @@ METRIC_ROWS = [
 def write_report(out: Path, run: dict, test_items: dict[str, dict]) -> None:
     versions = list(run["versions"])
     lines = [f"# Değerlendirme sonucu — {run['started_at']}", "",
-             f"- Soru sayısı: {len(test_items)} · Model: {run['config']['settings'].get('chatModel')} · "
+             f"- Soru sayısı: {len(test_items)} · Cevap üretimi: {run.get('llm', {}).get('provider', 'ollama')} — "
+             f"{', '.join(run.get('llm', {}).get('models') or []) or run['config']['settings'].get('chatModel')} · "
              f"Arama: {run['config']['settings'].get('retrievalMode')}, top_k {run['config']['settings'].get('topK')}, "
              f"eşik {run['overrides'].get('similarityThreshold', run['config']['settings'].get('similarityThreshold'))}",
              "- Bu uygulama test verisi ile çalışmaktadır. Veriler hiçbir kurum veya kuruluşu temsil etmemektedir.", "",
@@ -256,6 +257,8 @@ def main() -> None:
     p.add_argument("--retrieval-mode", default=None, choices=["Hybrid", "Vector", "Bm25"])
     p.add_argument("--judge", action="store_true", help="LLM hakem puanlarını da hesapla")
     p.add_argument("--timeout", type=float, default=600, help="Soru başına süre sınırı (sn)")
+    p.add_argument("--delay", type=float, default=None,
+                   help="Sorular arası bekleme (sn). Varsayılan: Gemini'de 2, Ollama'da 0")
     p.add_argument("--test-set", default=str(HERE / "test_set.json"))
     p.add_argument("--out", default=str(HERE / "results"))
     args = p.parse_args()
@@ -277,11 +280,21 @@ def main() -> None:
     status, health = http("GET", f"{args.ai}/health", timeout=10)
     log(f"- YZ servisi: önbellek {'hazır' if health.get('cache_loaded') else 'YÜKLENMEDİ'}, "
         f"{health.get('chunks')} chunk, embedding eksik: {(health.get('embeddings') or {}).get('missing')}")
+    llm_info = health.get("llm") or {"provider": "ollama"}
+    provider = llm_info.get("provider", "ollama")
+    log(f"- Cevap üretimi: {provider}" + (f" ({', '.join(llm_info.get('models') or [])})" if provider == "gemini" else
+                                         f" ({original.get('chatModel')})"))
+    delay = args.delay if args.delay is not None else (2.0 if provider == "gemini" else 0.0)
+    if delay:
+        log(f"- Sorular arası bekleme: {delay} sn (ücretsiz katmanın dakikalık istek sınırı için; --delay ile değişir)")
+    if args.judge and provider != "ollama":
+        log("  UYARI: LLM hakem Ollama'daki sohbet modelini kullanır; Gemini modunda hakem atlanıyor.")
+        args.judge = False
     try:
         _, tags = http("GET", f"{args.ollama}/api/tags", timeout=10)
         models = [m["name"] for m in tags.get("models", [])]
         log(f"- Ollama modelleri: {', '.join(models) or '(yok)'}")
-        if not any(m.startswith(original.get("chatModel", "")) for m in models):
+        if provider == "ollama" and not any(m.startswith(original.get("chatModel", "")) for m in models):
             log(f"  UYARI: '{original.get('chatModel')}' indirilmemiş görünüyor (ollama-init hâlâ indiriyor olabilir: "
                 f"docker compose logs -f ollama-init)")
     except (OSError, AttributeError):
@@ -297,6 +310,7 @@ def main() -> None:
     out = Path(args.out) / run_id
     out.mkdir(parents=True, exist_ok=True)
     run = {"started_at": started.isoformat(timespec="seconds"), "test_set_version": test.get("version"),
+           "llm": llm_info,
            "overrides": overrides, "judge": args.judge, "versions": {}}
 
     texts = chunk_texts(args.api) if args.judge else {}
@@ -318,6 +332,8 @@ def main() -> None:
                          "Kontrol: docker compose exec ollama nvidia-smi  ·  docker compose exec ollama ollama ps")
             log(f"\n== {v} ({len(items)} soru) ==")
             for n, item in enumerate(items, start=1):
+                if delay and n > 1:
+                    time.sleep(delay)
                 response, elapsed = ask(args.ai, f"{run_id}-{v}", item, args.timeout)
                 score = score_item(item, response)
                 entry = {"score": score, "response": response}

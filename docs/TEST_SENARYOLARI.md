@@ -22,6 +22,7 @@ Bunlardan ayrı olarak ödevin istediği **RAG değerlendirme test seti** (v1/v2
 | YZ servisi — Adım 3 (arama) | ✅ onaylandı (12.12.2026) | ✅ 31 test |
 | YZ servisi — Adım 4 (güvenlik) | ✅ onaylandı (12.12.2026) | ✅ 92 test |
 | YZ servisi — Adım 5 (cevap üretimi) | ✅ onaylandı (13.12.2026) | ✅ 71 test |
+| YZ servisi — Gemini sağlayıcısı | ⏳ onay bekliyor (testler yazıldı: kullanıcı talebiyle hızlı geçiş) | ✅ 18 test |
 
 ---
 
@@ -376,3 +377,24 @@ Yapılan iyileştirmeler: v3 yöntem (d) — miktar uydurma, indirimi bir kez uy
 15 bilinçli bozma (atıf sırası, uydurma etiket, geçmiş sınırı/atıf silme, kapsam dışında bağımsız soru, ekli ret cümlesi, router sıcaklığı, bağımsız soru kullanımı, router risk seviyesi, modele maskesiz mesaj, kanarya kontrolü, pencere eşiği, hesap toleransı, yüzde, bitişik atıf birleştirme). 14'ü yakalandı; kaçan tolerans için MC-5'e "244" vakası eklendi → 15/15.
 
 Testler sırasında bulunan kod hatası: büyük harfle yazılmış ret cümlesi (Türkçe İ/ı) tanınmıyordu → karşılaştırma Türkçe katlamalı yapıldı.
+
+---
+
+## YZ servisi — Gemini sağlayıcısı (GM) — onay bekliyor
+
+Not: Kullanıcının "Gemini'ye dönelim" talebiyle hızlı geçiş gerektiği için testler listeyle birlikte yazıldı; liste onaylanınca eksik/yanlış senaryo varsa düzeltilir.
+
+| No | Senaryo | Beklenen |
+|---|---|---|
+| GM-1 | Mesaj dönüşümü | Sistem mesajı `system_instruction`'a; `assistant` → `model`; ardışık aynı rol birleşir; sistem yoksa `None` |
+| GM-2 | İstek ayarları | Sıcaklık, JSON biçimi (router) → `application/json`, düşünme seviyesi `LOW` |
+| GM-3 | Başarılı cevap | Düşünme parçaları atlanır, metin kırpılır, token ve model adı dolar; backoffice'teki Ollama model adı yok sayılır |
+| GM-4 | 503 | Aynı modelde 1,5 sn bekleyip bir tekrar; yine olmazsa yedek model; cevaptaki `model` = yedek |
+| GM-5 | 429, uzun bekleme (günlük kota) | Beklemeden yedeğe; ana model sonraki çağrılarda 10 dk atlanır |
+| GM-6 | 429, kısa bekleme (≤ 20 sn) | Önerilen süre beklenip aynı model |
+| GM-7 | 400/401/403 | Yedek denenmez, doğrudan hata |
+| GM-8 | Hepsi başarısız | Hata mesajında denenen modeller |
+| GM-9 | Backoffice'te `gemini-…` yazılı | O model zincirin başında denenir |
+| GM-10 | `LLM_PROVIDER=gemini`, anahtar boş | Açılışta açık hata |
+| GM-11 | Bekleme süresi okuma | `retryDelay: '23s'`, `retry in 4.5s` |
+| GM-12 | Sağlayıcı seçimi | `ollama` → embedding istemcisiyle aynı nesne; bilinmeyen değer → hata |

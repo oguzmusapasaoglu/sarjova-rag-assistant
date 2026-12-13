@@ -26,7 +26,11 @@ from .config import settings
 log = logging.getLogger("ollama")
 
 
-class OllamaError(RuntimeError):
+class LLMError(RuntimeError):
+    """Dil modeline (Ollama veya Gemini) ulaşılamadı veya beklenmeyen bir cevap döndü."""
+
+
+class OllamaError(LLMError):
     """Ollama'ya ulaşılamadı veya beklenmeyen bir cevap döndü."""
 
 
@@ -37,6 +41,7 @@ class ChatResult:
     completion_tokens: int | None = None    # modelin ürettiği token sayısı
     ms: int = 0
     truncated: bool = False                 # prompt bağlam penceresini doldurdu mu (baş kısmı kesilmiş olabilir)
+    model: str | None = None                # cevabı gerçekten üreten model (Gemini'de yedek model olabilir)
 
 
 class OllamaClient:
@@ -128,6 +133,7 @@ class OllamaClient:
             log.warning("Prompt bağlam penceresini doldurdu (%s/%s token) — baş kısmı kesilmiş olabilir.",
                         prompt_tokens, num_ctx)
         return ChatResult(
+            model=model,
             content=content.strip(),
             prompt_tokens=prompt_tokens,
             completion_tokens=data.get("eval_count"),

@@ -76,3 +76,12 @@ Playmetric'teki yöntem: unit testler için önce numaralı senaryo listesi çı
 - **Zaman aşımı:** Ollama isteği başına 300 sn, API → YZ servisi 600 sn, nginx 630 sn. GPU'suz makinede ilk cevap (model yükleme dahil) 3 dk'yı aştı; GPU'da birkaç saniye.
 - **Router "kapsam dışı" derse kapsam dışıdır** (13.12.2026): ikinci bir kontrol yapılmaz; cevap `out_of_scope` olarak kaydedilir ve backoffice "Kapsam dışı" ekranında görünür. Yanlış sınıflandırmalar değerlendirmede ölçülür.
 - **Hesap kontrolü** (13.12.2026): Cevaptaki "a × b = c" işlemleri Python ile yeniden hesaplanır; sonuç yalnızca `diagnostics.math_checks`'e yazılır, cevap değiştirilmez. API bunu saklar (`Diagnostics.MathError`), backoffice konuşma detayında ✗ ile gösterir.
+
+## Cevap üretimi sağlayıcısı: Ollama veya Gemini (13.12.2026)
+- **Bayrak:** `.env` → `LLM_PROVIDER=ollama|gemini`. Sadece cevap üretimi (router + cevap) değişir; **embedding her durumda Ollama'da (bge-m3)** kalır — embedding modeli değişirse tüm chunk vektörlerinin yeniden hesaplanması ve boyut değişimi gerekir.
+- **Sebep:** GPU'suz (veya GPU'yu container'a geçiremeyen) makinede qwen2.5:7b cevap başına dakikalar sürüyor; değerlendirme 144 soru. Pizza chatbot'ta kullanılan Gemini yapısı alındı.
+- **Gemini yapısı (pizza chatbot'tan sadeleştirildi):** `google-genai` SDK; ana model → yedek model (`GEMINI_MODEL` → `GEMINI_FALLBACK_MODEL`); 500/503/504 → aynı modelde bir tekrar, sonra yedek; 429 kısa bekleme (≤ 20 sn) → bekle ve tekrar, uzun (günlük kota) → beklemeden yedek ve model 10 dk atlanır; 400/401/403 → doğrudan hata. Düşünme seviyesi `GEMINI_THINKING_LEVEL=low`.
+- **Anahtar:** `GEMINI_API_KEY` yalnızca `.env`'de (git'e girmez). Gemini seçiliyse `ollama-init` 4,7 GB'lık sohbet modelini indirmez.
+- **Cevaptaki `model` alanı** cevabı gerçekten üreten modeldir (yedek model devreye girdiyse o görünür).
+- **Değerlendirme:** Gemini'de sorular arası varsayılan 2 sn bekleme (ücretsiz katmanın dakikalık sınırı); LLM hakem Gemini modunda atlanır.
+- Not: Gemini'ye giden içerik kurgusal test verisidir (Şarjova); gerçek kişi/kurum verisi yoktur.

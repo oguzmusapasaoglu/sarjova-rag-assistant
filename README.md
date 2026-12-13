@@ -73,6 +73,25 @@ API ilk açılışta veritabanını kendiliğinden hazırlar: 12 PDF'i yükleyip
 
 Portlar ve modeller `.env` dosyasıyla değiştirilebilir (bkz. `.env.example`).
 
+### Cevap üretimi: yerel model (Ollama) veya Gemini
+
+`.env` dosyasındaki `LLM_PROVIDER` bayrağı cevabı hangi modelin üreteceğini seçer:
+
+| `LLM_PROVIDER` | Cevap üretimi | Gerekenler |
+|---|---|---|
+| `ollama` (varsayılan) | qwen2.5:7b, bilgisayarda | NVIDIA GPU önerilir; GPU'suz makinede cevap başına 1–3 dk |
+| `gemini` | Google Gemini (bulut, ücretsiz katman) | İnternet + `GEMINI_API_KEY` (https://aistudio.google.com/apikey) |
+
+Embedding (bge-m3) her iki durumda da Ollama container'ında çalışır; Gemini seçiliyse 4,7 GB'lık sohbet modeli indirilmez.
+
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+# .env içinde: LLM_PROVIDER=gemini ve GEMINI_API_KEY=...
+docker compose up -d --build
+```
+
+`.env` dosyası git'e girmez; anahtar sadece orada durur. Etkin sağlayıcı: http://localhost:8000/health → `llm`.
+
 Durdurmak: `docker compose down` · Verileri de silmek: `docker compose down -v`
 
 ## Backoffice

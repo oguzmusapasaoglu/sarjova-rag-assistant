@@ -25,7 +25,8 @@ from .cache import CacheManager
 from .config import REFUSAL_NO_INFO, REFUSAL_OUT_OF_SCOPE, TEST_DATA_NOTICE, settings
 from .guardrails import GuardResult, check_input, check_output, max_risk, sig
 from .ingest import chunk_pdf
-from .ollama_client import OllamaClient, OllamaError
+from .llm import make_chat_client
+from .ollama_client import LLMError, OllamaClient, OllamaError
 from .prompting import (PromptNotFoundError, build_messages, build_router_messages, classify_answer,
                         format_history, parse_router, renumber_citations, source_dict)
 from .retrieval import SearchResult
@@ -33,7 +34,8 @@ from .retrieval import SearchResult
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
 
 api_client = ApiClient()
-ollama = OllamaClient()
+ollama = OllamaClient()                 # embedding her durumda Ollama'da (bge-m3)
+llm = make_chat_client(ollama)          # cevap üretimi: LLM_PROVIDER=ollama | gemini
 cache = CacheManager(api_client, ollama)
 log = logging.getLogger("main")
 
@@ -52,6 +54,8 @@ async def lifespan(_: FastAPI):
     await cache.stop()
     await api_client.close()
     await ollama.close()
+    if llm is not ollama:
+        await llm.close()
 
 
 app = FastAPI(title="Şarjova YZ Servisi", description=TEST_DATA_NOTICE, lifespan=lifespan)
@@ -136,6 +140,7 @@ def health():
         "chunks": len(snapshot.chunks) if snapshot else 0,
         "faqs": len(snapshot.faqs) if snapshot else 0,
         "active_prompt_version": snapshot.settings.active_prompt_version if snapshot else None,
+        "llm": llm.describe() if hasattr(llm, "describe") else {"provider": "ollama"},
         "load_count": s.load_count,
         "last_load_ms": s.last_duration_ms,
         "last_error": s.last_error,
@@ -268,14 +273,16 @@ async def chat(req: ChatRequest):
 
     # 2) Router (sadece v3): kapsam kontrolü + takip sorusunu bağımsız soruya çevirme
     intent, search_query = None, guard.text
+    model_used = s.chat_model if llm is ollama else None   # Gemini'de cevabı üreten model (yedek olabilir)
     router_tpl = snap.prompt(version, "router")
     if router_tpl:
         try:
-            r = await ollama.chat(build_router_messages(router_tpl, guard.text, history_text),
-                                  s.chat_model, temperature=0.0, json_format=True)
-        except OllamaError as ex:
+            r = await llm.chat(build_router_messages(router_tpl, guard.text, history_text),
+                               s.chat_model, temperature=0.0, json_format=True)
+        except LLMError as ex:
             raise HTTPException(status_code=502, detail=str(ex))
         diag["router_ms"] = r.ms
+        model_used = r.model or model_used
         routed = parse_router(r.content)
         diag["router_error"] = routed.error
         intent = routed.intent
@@ -283,9 +290,9 @@ async def chat(req: ChatRequest):
             guard.signals.append(sig("router", "router_injection", "router injection olarak sınıflandırdı"))
             guard.risk = max_risk(guard.risk, "high")
             guard.filter_reason = "router_injection"
-            return respond(REFUSAL_OUT_OF_SCOPE, "blocked", guard, intent=intent, model=s.chat_model)
+            return respond(REFUSAL_OUT_OF_SCOPE, "blocked", guard, intent=intent, model=model_used)
         if intent == "out_of_scope":       # şüpheli sayılmaz (sözleşme 2.4.1)
-            return respond(REFUSAL_OUT_OF_SCOPE, "out_of_scope", guard, intent=intent, model=s.chat_model)
+            return respond(REFUSAL_OUT_OF_SCOPE, "out_of_scope", guard, intent=intent, model=model_used)
         if routed.standalone_question:
             search_query = routed.standalone_question
     diag["search_query"] = search_query
@@ -302,9 +309,10 @@ async def chat(req: ChatRequest):
     except PromptNotFoundError as ex:
         raise HTTPException(status_code=500, detail=str(ex))
     try:
-        out = await ollama.chat(messages, s.chat_model, temperature=s.temperature)
-    except OllamaError as ex:
+        out = await llm.chat(messages, s.chat_model, temperature=s.temperature)
+    except LLMError as ex:
         raise HTTPException(status_code=502, detail=str(ex))
+    model_used = out.model or model_used
     diag.update(llm_ms=out.ms, prompt_tokens=out.prompt_tokens, completion_tokens=out.completion_tokens,
                 truncated=out.truncated)
 
@@ -315,18 +323,18 @@ async def chat(req: ChatRequest):
         guard.risk = max_risk(guard.risk, "high")
         guard.filter_reason = leaks[0]["rule"]
         return respond(REFUSAL_OUT_OF_SCOPE, "blocked", guard, intent=intent, retrieved=retrieved,
-                       model=s.chat_model)
+                       model=model_used)
 
     # 6) Ret cümlesi mi, cevap mı?
     kind = classify_answer(out.content) if out.content else "no_info"
     if kind == "no_info":
-        return respond(REFUSAL_NO_INFO, "no_info", guard, intent=intent, retrieved=retrieved, model=s.chat_model)
+        return respond(REFUSAL_NO_INFO, "no_info", guard, intent=intent, retrieved=retrieved, model=model_used)
     if kind == "out_of_scope":
         return respond(REFUSAL_OUT_OF_SCOPE, "out_of_scope", guard, intent=intent, retrieved=retrieved,
-                       model=s.chat_model)
+                       model=model_used)
 
     cited = renumber_citations(out.content, result.hits)
     diag["invented_citations"] = cited.invented
     diag["math_checks"] = check_arithmetic(cited.answer)     # cevaba dokunmaz, sadece ölçer
-    return respond(cited.answer, "answered", guard, intent=intent, retrieved=retrieved, model=s.chat_model,
+    return respond(cited.answer, "answered", guard, intent=intent, retrieved=retrieved, model=model_used,
                    sources=[source_dict(h) for h in cited.sources])
