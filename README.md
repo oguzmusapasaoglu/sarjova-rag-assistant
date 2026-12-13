@@ -7,20 +7,31 @@ Prompt engineering odaklı bir **RAG (Retrieval-Augmented Generation)** müşter
 
 Kullanıcı sohbet ekranından soru sorar; sistem kurgusal şirketin PDF dokümanlarında arama yapar ve cevabı kaynak göstererek üretir. Üç farklı prompt sürümü (v1 / v2 / v3) aynı test setiyle karşılaştırılarak, prompt tasarımının performansa etkisi ölçülür.
 
+## Hızlı başlangıç
+
+**Kurulum ve çalıştırma kılavuzu: [docs/KURULUM.md](docs/KURULUM.md)** (adım adım, sorun giderme dahil)
+
+```powershell
+copy .env.example .env            # GEMINI_API_KEY'i ekleyin
+docker compose up -d --build
+```
+
+Sohbet: http://localhost:8080 · Backoffice: http://localhost:8080/admin (Ayarlar → Cevap üretimi: Gemini) · API: http://localhost:5080/docs
+
 ## Durum
 
 | Bileşen | Durum |
 |---|---|
 | Bilgi tabanı (12 doküman, Word + PDF) | ✅ |
 | PDF okuma ve başlık bazlı chunk'lama | ✅ |
-| Prompt tasarımları (v1 / v2 / v3, router, judge) | ✅ taslak |
-| .NET 10 API + MongoDB | ✅ |
-| Sohbet arayüzü ve backoffice | ✅ |
+| Prompt tasarımları (v1 / v2 / v3, router, judge) | ✅ |
+| .NET 10 API + MongoDB, sohbet arayüzü ve backoffice | ✅ |
+| YZ servisi: önbellek, embedding, hibrit arama, güvenlik filtreleri, cevap üretimi | ✅ 256 unit test |
+| Cevap üretimi sağlayıcısı: Ollama (yerel) veya Gemini (bulut), backoffice'ten | ✅ |
 | Docker Compose | ✅ |
-| YZ servisi (embedding, hibrit arama, cevap üretimi) | 🔨 birlikte yazılıyor — Adım 1 (önbellek), Adım 2 (embedding) , Adım 3 (arama) ve Adım 4 (güvenlik) tamam |
-| Test seti ve değerlendirme | ⏳ |
+| Test seti (48 soru) ve değerlendirme betiği | ✅ hazır — tam koşu ve rapor ⏳ |
 
-Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · Sözleşme: [docs/API_SOZLESMESI.md](docs/API_SOZLESMESI.md) · Testler: [docs/TEST_SENARYOLARI.md](docs/TEST_SENARYOLARI.md)
+Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · Sözleşme: [docs/API_SOZLESMESI.md](docs/API_SOZLESMESI.md) · Testler: [docs/TEST_SENARYOLARI.md](docs/TEST_SENARYOLARI.md) · Değerlendirme seti: [docs/DEGERLENDIRME_SETI.md](docs/DEGERLENDIRME_SETI.md)
 
 ## Mimari
 
@@ -29,7 +40,8 @@ Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR
                 │                     │  ▲
            /  sohbet ekranı           │  │ /internal/snapshot, /internal/version
            /admin backoffice          ▼  │
-                                  ai-service (Python, FastAPI) ──> ollama (qwen2.5:7b, bge-m3)
+                                  ai-service (Python, FastAPI) ──> ollama (bge-m3 embedding; qwen2.5:7b)
+                                                    └──────────> Gemini (bulut, isteğe bağlı cevap üretimi)
 ```
 
 - **api** MongoDB'nin tek sahibidir: PDF'ler (GridFS), chunk'lar ve vektörler, SSS, yasaklı kelimeler, promptlar, ayarlar, konuşmalar.
@@ -45,7 +57,7 @@ Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR
 
 Bilgisayarda ayrıca Ollama, .NET, Python veya MongoDB kurulu olması **gerekmez**; hepsi container içinde çalışır.
 
-## Çalıştırma
+## Çalıştırma (özet — ayrıntı: [docs/KURULUM.md](docs/KURULUM.md))
 
 ```bash
 docker compose up -d --build
