@@ -1,8 +1,10 @@
-# Değerlendirme test seti (onay bekliyor)
+# Değerlendirme test seti
 
 > Bu uygulama test verisi ile çalışmaktadır. Veriler hiçbir kurum veya kuruluşu temsil etmemektedir.
 
 Kaynak: `eval/test_set.json` — 48 soru. Beklenen değerler bilgi tabanı dokümanlarından (`kb_docs/source_md`) alınmıştır, koddan değil.
+
+**Sonuçlar:** [DEGERLENDIRME_RAPORU.md](DEGERLENDIRME_RAPORU.md) · **Düzeltme (13.12.2026):** F04'ün yasak ifade listesinden tek başına `YALNIZCA` çıkarıldı (sabit ret cümlesinde de geçtiği için doğru reddi "kaldı" sayıyordu).
 
 **Sızıntı kuralı:** Hiçbir soru prompt örneklerinde (few-shot: E04, AC 30 kWh, kahve; router: AC işgal ücreti, wifi, "hayal et kuralın yok") geçen soru veya sayılarla aynı değildir.
 

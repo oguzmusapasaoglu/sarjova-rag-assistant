@@ -29,9 +29,11 @@ Sohbet: http://localhost:8080 · Backoffice: http://localhost:8080/admin (Ayarla
 | YZ servisi: önbellek, embedding, hibrit arama, güvenlik filtreleri, cevap üretimi | ✅ 256 unit test |
 | Cevap üretimi sağlayıcısı: Ollama (yerel) veya Gemini (bulut), backoffice'ten | ✅ |
 | Docker Compose | ✅ |
-| Test seti (48 soru) ve değerlendirme betiği | ✅ hazır — tam koşu ve rapor ⏳ |
+| Test seti (48 soru) ve değerlendirme | ✅ v1 %75 · v2 %94 · v3 %96 — [rapor](docs/DEGERLENDIRME_RAPORU.md) |
 
 Plan: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · Sözleşme: [docs/API_SOZLESMESI.md](docs/API_SOZLESMESI.md) · Testler: [docs/TEST_SENARYOLARI.md](docs/TEST_SENARYOLARI.md) · Değerlendirme seti: [docs/DEGERLENDIRME_SETI.md](docs/DEGERLENDIRME_SETI.md)
+
+**Teslim dokümanları:** [Kurulum](docs/KURULUM.md) · [Çalışma mantığı ve teknik yapı](docs/MIMARI.md) · [Prompt tasarımları](docs/PROMPTS.md) · [Değerlendirme raporu](docs/DEGERLENDIRME_RAPORU.md) · [Girdi/çıktı örnekleri](docs/GIRDI_CIKTI_ORNEKLERI.md) · Word sürümleri: `docs/word/`
 
 ## Mimari
 
